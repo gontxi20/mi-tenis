@@ -32,8 +32,19 @@ const finDeMes = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10
 
 // ---------- Lectura ----------
 async function listaRankings() {
-  const r = await fetch(RANKINGS, { method: 'POST', headers: { ...UA, 'content-type': 'application/x-www-form-urlencoded' }, body: 'accion=get_rankings&tipo=1&sexo=m' });
-  const lista = await r.json();
+  const r = await fetch(RANKINGS, {
+    method: 'POST',
+    headers: {
+      ...UA, 'content-type': 'application/x-www-form-urlencoded', 'x-requested-with': 'XMLHttpRequest',
+      origin: 'https://resultadostenis.isquad.es', referer: 'https://resultadostenis.isquad.es/1/ranking/1m',
+    },
+    body: 'accion=get_rankings&tipo=1&sexo=m',
+  });
+  const texto = await r.text();
+  let j = null;
+  try { j = JSON.parse(texto); } catch {}
+  const lista = Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : null;
+  if (!lista) throw new Error(`respuesta inesperada (${r.status}): ${texto.slice(0, 120)}`);
   // Una entrada por mes: la última versión publicada
   const porMes = new Map();
   for (const x of lista) {
