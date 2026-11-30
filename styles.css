@@ -137,3 +137,9 @@ dialog input[type=checkbox] { width: 20px; height: 20px; }
 .borrar { border: 0; background: none; color: var(--loss); font-size: 13px; padding: 4px 0 0; }
 .pie { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .pie button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+
+.badge.oro { background: #fff3c4; color: #7a5a00; }
+@media (prefers-color-scheme: dark) { .badge.oro { background: #4a3c0a; color: #ffd75e; } }
+button.kpi.pulsable { text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.kpi.pulsable .l { color: var(--brand); font-weight: 600; }
+.atras { border: 0; background: none; color: var(--brand); padding: 0 0 4px; font-weight: 600; font-size: 16px; }

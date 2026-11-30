@@ -8,6 +8,7 @@ const estado = {
   vista: 'proximos',
   metricaRanking: 'posicion',
   rivalAbierto: null,
+  verGanados: false,
   datos: { federado: null, otros: null },
 };
 
@@ -25,6 +26,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const hoy = () => new Date();
 const fFecha = (iso, conHora = false) => {
   if (!iso) return '';
+  if (/^\d{4}-\d{2}$/.test(iso)) return new Date(iso + '-15').toLocaleString('es-ES', { month: 'short', year: 'numeric' });
   const d = new Date(iso);
   const opts = { day: 'numeric', month: 'short', year: 'numeric' };
   if (conHora && iso.includes('T')) Object.assign(opts, { hour: '2-digit', minute: '2-digit' });
@@ -49,8 +51,8 @@ function torneosDe(seccion) {
     t.fechaInicio ||= fechas[0]?.slice(0, 10);
     t.fechaFin ||= fechas.at(-1)?.slice(0, 10);
     const pendientes = t.partidos.some((p) => !jugado(p));
-    const fin = t.fechaFin ? new Date(t.fechaFin + 'T23:59') : null;
-    t.esProximo = t.estado === 'proximo' || pendientes || (fin && fin >= hoy());
+    const fin = t.fechaFin && t.fechaFin.length === 10 ? new Date(t.fechaFin + 'T23:59') : null;
+    t.esProximo = t.estado === 'proximo' || pendientes || (!!fin && fin >= hoy());
   }
   return base;
 }
@@ -59,11 +61,15 @@ function partidosDe(seccion) {
   return torneosDe(seccion).flatMap((t) => t.partidos.map((p) => ({ ...p, torneo: t.nombre, competicion: t.competicion || t.categoria })));
 }
 
+// Campeón: ganó el partido de la final
+const esCampeon = (t) => t.partidos.some((p) => /^(f|final)$/i.test((p.ronda || '').trim()) && p.ganado);
+const esFinalista = (t) => t.partidos.some((p) => /^(f|final)$/i.test((p.ronda || '').trim()) && jugado(p) && !p.ganado);
+
 // ---------- Componentes ----------
 function htmlPartido(p, mostrarTorneo = false) {
   const cls = !jugado(p) ? 'p' : p.ganado ? 'w' : 'l';
   const letra = !jugado(p) ? '·' : p.ganado ? 'V' : 'D';
-  const sub = [mostrarTorneo ? p.torneo : null, p.ronda, fFecha(p.fecha, !jugado(p)), p.pista].filter(Boolean).join(' · ');
+  const sub = [mostrarTorneo ? p.torneo : null, p.ronda, fFecha(p.fecha, !jugado(p)), p.pista, p.rankingRival ? `rk ${p.rankingRival}` : null].filter(Boolean).join(' · ');
   return `<div class="partido">
     <span class="wl ${cls}" aria-label="${!jugado(p) ? 'Pendiente' : p.ganado ? 'Victoria' : 'Derrota'}">${letra}</span>
     <div class="info"><div class="rival">${esc(p.rival)}</div><div class="meta">${esc(sub)}</div>
@@ -75,9 +81,10 @@ function htmlPartido(p, mostrarTorneo = false) {
 function htmlTorneo(t) {
   const etiqueta = t.competicion || t.categoria;
   const lugar = [t.sede, fFecha(t.fechaInicio) + (t.fechaFin && t.fechaFin !== t.fechaInicio ? ' – ' + fFecha(t.fechaFin) : '')].filter(Boolean).join(' · ');
-  const puntos = t.puntosGanados != null ? `<span class="badge">+${t.puntosGanados} pts</span>` : '';
+  const puntos = t.puntosGanados ? `<span class="badge">+${String(t.puntosGanados).replace('.', ',')} pts</span>` : '';
+  const campeon = esCampeon(t) ? `<span class="badge oro">🏆 Campeón</span>` : '';
   return `<div class="card">
-    <div>${etiqueta ? `<span class="badge">${esc(etiqueta)}</span>` : ''}${puntos}</div>
+    <div>${campeon}${etiqueta ? `<span class="badge">${esc(etiqueta)}</span>` : ''}${puntos}</div>
     <h3>${esc(t.nombre)}</h3>
     <div class="meta">${esc(lugar)}</div>
     ${t.partidos.length ? `<div style="margin-top:8px">${t.partidos.map((p) => htmlPartido(p)).join('')}</div>` : '<div class="meta" style="margin-top:8px">Sin partidos todavía</div>'}
@@ -143,10 +150,11 @@ function graficoLinea(puntos, { invertir = false, etiqueta = (v) => v } = {}) {
 }
 
 function vistaRanking() {
-  const serie = (estado.datos[estado.seccion]?.ranking || []).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
-  if (!serie.length) {
-    return `<div class="vacio">Todavía no hay ranking guardado en esta sección.${estado.seccion === 'otros' ? '<br>Aquí irán rankings como el de Laukariz.' : ''}</div>`;
-  }
+  const otros = estado.seccion === 'otros';
+  const serie = (estado.datos[estado.seccion]?.ranking || [])
+    .filter((r) => !otros || r.competicion === 'KTK')
+    .slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
+  if (!serie.length) return `<div class="vacio">Todavía no hay ranking guardado${otros ? ' de KTK' : ''}.</div>`;
   const act = serie.at(-1), ant = serie.at(-2);
   const dPos = ant ? ant.posicion - act.posicion : 0;
   const dPts = ant ? act.puntos - ant.puntos : 0;
@@ -155,6 +163,7 @@ function vistaRanking() {
   const m = estado.metricaRanking;
   const pts = serie.map((r) => ({ v: r[m], l: fFecha(r.fecha), c: new Date(r.fecha).toLocaleString('es-ES', { month: 'short', year: '2-digit' }) }));
   return `${avisoDatos(estado.seccion)}
+  <h2 class="sec-t" style="margin-top:4px">${otros ? 'Ranking KTK' : 'Ranking nacional RFET'}</h2>
   <div class="kpis">
     <div class="kpi"><div class="v">${act.posicion.toLocaleString('es-ES')}</div><div class="l">Posición ${ant ? flecha(dPos) : ''}</div></div>
     <div class="kpi"><div class="v">${act.puntos}</div><div class="l">Puntos ${ant ? flecha(dPts) : ''}</div></div>
@@ -185,7 +194,17 @@ function contarSets(res) {
   return [a, b];
 }
 
+function vistaGanados() {
+  const ts = torneosDe(estado.seccion).filter(esCampeon).sort((a, b) => (b.fechaInicio || '').localeCompare(a.fechaInicio || ''));
+  return `<button class="atras" data-ganados="">‹ Estadísticas</button>
+    <h2 class="sec-t">Torneos ganados (${ts.length})</h2>
+    ${ts.length ? ts.map(htmlTorneo).join('') : '<div class="vacio">Todavía ninguno. ¡A por el primero!</div>'}`;
+}
+
 function vistaStats() {
+  if (estado.verGanados) return vistaGanados();
+  const ts = torneosDe(estado.seccion).filter((t) => !t.esProximo || t.partidos.some(jugado));
+  const ganados = ts.filter(esCampeon).length, finales = ts.filter(esFinalista).length;
   const ps = partidosDe(estado.seccion).filter(jugado).sort((a, b) => a.fecha.localeCompare(b.fecha));
   if (!ps.length) return `<div class="vacio">Aún no hay partidos jugados.</div>`;
   const v = ps.filter((p) => p.ganado).length, d = ps.length - v;
@@ -204,12 +223,15 @@ function vistaStats() {
   for (const p of ps) { const c = p.competicion || 'Otros'; porComp[c] ||= [0, 0]; p.ganado ? porComp[c][0]++ : porComp[c][1]++; }
   const fila = (k, [a, b]) => `<div class="fila"><span>${esc(k)}</span><span class="score">${a}-${b} · ${pct(a, b)}%</span></div>`;
   return `<div class="kpis">
+    <button class="kpi pulsable" data-ganados="1"><div class="v">🏆 ${ganados}</div><div class="l">Torneos ganados ›</div></button>
+    <div class="kpi"><div class="v">${finales}</div><div class="l">Finales perdidas</div></div>
     <div class="kpi"><div class="v">${v}-${d}</div><div class="l">Victorias-derrotas</div><div class="barra"><i style="width:${pct(v, d)}%"></i></div></div>
     <div class="kpi"><div class="v">${pct(v, d)}%</div><div class="l">De victorias</div></div>
     <div class="kpi"><div class="v">${sg}-${sp}</div><div class="l">Sets ganados-perdidos</div></div>
     <div class="kpi"><div class="v">${racha}${ultimo ? 'V' : 'D'}</div><div class="l">Racha actual</div></div>
     <div class="kpi"><div class="v">${tres[0]}-${tres[1]}</div><div class="l">En partidos a 3 sets</div></div>
     <div class="kpi"><div class="v">${new Set(ps.map((p) => p.rival)).size}</div><div class="l">Rivales distintos</div></div>
+    <div class="kpi"><div class="v">${ts.length}</div><div class="l">Torneos jugados</div></div>
   </div>
   <h2 class="sec-t">Por año</h2>
   <div class="card">${Object.keys(porAnio).sort().reverse().map((k) => fila(k, porAnio[k])).join('')}</div>
@@ -262,8 +284,9 @@ function render() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.seccion) { estado.seccion = b.dataset.seccion; render(); }
-  else if (b.dataset.vista) { estado.vista = b.dataset.vista; estado.rivalAbierto = null; render(); window.scrollTo(0, 0); }
+  if (b.dataset.seccion) { estado.seccion = b.dataset.seccion; estado.verGanados = false; render(); }
+  else if (b.dataset.vista) { estado.vista = b.dataset.vista; estado.rivalAbierto = null; estado.verGanados = false; render(); window.scrollTo(0, 0); }
+  else if ('ganados' in b.dataset) { estado.verGanados = !!b.dataset.ganados; render(); window.scrollTo(0, 0); }
   else if (b.dataset.metrica) { estado.metricaRanking = b.dataset.metrica; render(); }
   else if ('rival' in b.dataset) { estado.rivalAbierto = b.dataset.rival || null; render(); window.scrollTo(0, 0); }
   else if (b.dataset.borrar) {

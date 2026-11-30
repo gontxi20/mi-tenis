@@ -1,5 +1,482 @@
 {
-  "_nota": "Pendiente de conectar con la RFET. Mientras tanto puedes añadir torneos federados a mano con el botón +.",
   "ranking": [],
-  "torneos": []
+  "torneos": [
+    {
+      "id": "xls-2025-11-ctp-fin-de-ano",
+      "origen": "excel",
+      "nombre": "CTP Fin de Año",
+      "sede": "Pamplona(CTP)",
+      "fechaInicio": "2025-11",
+      "fechaFin": "2025-11",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2025-11",
+          "ronda": "R32",
+          "rival": "Eduardo Echeverria",
+          "resultado": "1-6 3-6",
+          "ganado": false,
+          "rankingRival": "1398"
+        }
+      ],
+      "puntosGanados": 1.25
+    },
+    {
+      "id": "xls-2025-11-prince-9-pro-tenis-oviedo",
+      "origen": "excel",
+      "nombre": "Prince 9 Pro Tenis Oviedo",
+      "sede": "Oviedo(Pro Tenis)",
+      "fechaInicio": "2025-11",
+      "fechaFin": "2025-11",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2025-11",
+          "ronda": "R16",
+          "rival": "Manuel Sandoval",
+          "resultado": "4-6 1-6",
+          "ganado": false,
+          "rankingRival": "5943"
+        }
+      ],
+      "puntosGanados": 1.25
+    },
+    {
+      "id": "xls-2026-01-torneo-de-reyes",
+      "origen": "excel",
+      "nombre": "Torneo de Reyes",
+      "sede": "Getxo (Jolaseta)",
+      "fechaInicio": "2026-01",
+      "fechaFin": "2026-01",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-01",
+          "ronda": "QF",
+          "rival": "Ruben Ruiz",
+          "resultado": "6-1 6-1",
+          "ganado": true,
+          "rankingRival": "10536"
+        },
+        {
+          "fecha": "2026-01",
+          "ronda": "SF",
+          "rival": "Jaime Oraa",
+          "resultado": "6-0 7-6",
+          "ganado": true,
+          "rankingRival": "9991"
+        },
+        {
+          "fecha": "2026-01",
+          "ronda": "F",
+          "rival": "Alfonso Vegara",
+          "resultado": "3-6 6-1 10-5",
+          "ganado": true,
+          "rankingRival": "11.000+"
+        }
+      ],
+      "puntosGanados": 35
+    },
+    {
+      "id": "xls-2026-01-open-oviedo",
+      "origen": "excel",
+      "nombre": "Open Oviedo",
+      "sede": "Oviedo(Pro Tenis)",
+      "fechaInicio": "2026-01",
+      "fechaFin": "2026-01",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-01",
+          "ronda": "R16",
+          "rival": "Hugo Gomez-Zorrilla",
+          "resultado": "6-3 4-6 6-10",
+          "ganado": false,
+          "rankingRival": "785"
+        }
+      ],
+      "puntosGanados": 1.25
+    },
+    {
+      "id": "xls-2026-02-2xl-open-ciudad-de-vitoria",
+      "origen": "excel",
+      "nombre": "2XL Open Ciudad de Vitoria",
+      "sede": "Vitoria(Mendi)",
+      "fechaInicio": "2026-02",
+      "fechaFin": "2026-02",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-02",
+          "ronda": "R16",
+          "rival": "Miguel Rio",
+          "resultado": "3-6 4-6",
+          "ganado": false,
+          "rankingRival": "1306"
+        }
+      ],
+      "puntosGanados": 1.25
+    },
+    {
+      "id": "xls-2026-03-x-open-kio-la-cantabrica",
+      "origen": "excel",
+      "nombre": "X Open KIO La Cantabrica",
+      "sede": "Santander(Cantabrica)",
+      "fechaInicio": "2026-03",
+      "fechaFin": "2026-03",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-03",
+          "ronda": "Previa",
+          "rival": "Jorge Lozano",
+          "resultado": "6-3 6-1",
+          "ganado": true,
+          "rankingRival": "4796"
+        },
+        {
+          "fecha": "2026-03",
+          "ronda": "Previa",
+          "rival": "Alberto Lopez",
+          "resultado": "7-5 1-6 7-10",
+          "ganado": false,
+          "rankingRival": "2598"
+        }
+      ],
+      "puntosGanados": 4.5
+    },
+    {
+      "id": "xls-2026-03-vnr-equipos-jolaseta",
+      "origen": "excel",
+      "nombre": "VNR (Equipos) · Jolaseta",
+      "sede": "Txurdinaga",
+      "fechaInicio": "2026-03",
+      "fechaFin": "2026-03",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-03",
+          "ronda": "PLAYOFF descenso",
+          "rival": "Jon Ander Garcia",
+          "resultado": "6-7 6-4 10-4",
+          "ganado": true,
+          "rankingRival": "14674"
+        }
+      ],
+      "puntosGanados": 5
+    },
+    {
+      "id": "xls-2026-04-torneo-de-pascua",
+      "origen": "excel",
+      "nombre": "Torneo de Pascua",
+      "sede": "Donosti(Ondarreta)",
+      "fechaInicio": "2026-04",
+      "fechaFin": "2026-04",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-04",
+          "ronda": "R32",
+          "rival": "Ander Corral",
+          "resultado": "6-3 6-0",
+          "ganado": true,
+          "rankingRival": "2421"
+        },
+        {
+          "fecha": "2026-04",
+          "ronda": "R16",
+          "rival": "Alex Garagorri",
+          "resultado": "6-3 6-1",
+          "ganado": true,
+          "rankingRival": "1371"
+        },
+        {
+          "fecha": "2026-04",
+          "ronda": "QF",
+          "rival": "Diego Gabilondo",
+          "resultado": "3-6 6-2 11-9",
+          "ganado": true,
+          "rankingRival": "1030"
+        },
+        {
+          "fecha": "2026-04",
+          "ronda": "SF",
+          "rival": "Julen Careaga",
+          "resultado": "1-6 1-6",
+          "ganado": false,
+          "rankingRival": "1787"
+        }
+      ],
+      "puntosGanados": 51.25
+    },
+    {
+      "id": "xls-2026-05-memorial-ines-de-pablo",
+      "origen": "excel",
+      "nombre": "Memorial Ines de Pablo",
+      "sede": "Getxo (Jolaseta)",
+      "fechaInicio": "2026-05",
+      "fechaFin": "2026-05",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-05",
+          "ronda": "R32",
+          "rival": "Joaquin Parissenti",
+          "resultado": "4-6 6-7",
+          "ganado": false,
+          "rankingRival": "2616"
+        }
+      ],
+      "puntosGanados": 1.25
+    },
+    {
+      "id": "xls-2026-05-45otrofeo-fadura",
+      "origen": "excel",
+      "nombre": "45º Trofeo Fadura",
+      "sede": "Getxo (Fadura)",
+      "fechaInicio": "2026-05",
+      "fechaFin": "2026-05",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-05",
+          "ronda": "R32",
+          "rival": "Pablo Echave-Sustaeta",
+          "resultado": "2-6 2-6",
+          "ganado": false,
+          "rankingRival": "3288"
+        }
+      ],
+      "puntosGanados": 1.25
+    },
+    {
+      "id": "xls-2026-05-campeonato-de-vizcaya",
+      "origen": "excel",
+      "nombre": "Campeonato de Vizcaya",
+      "sede": "Getxo (Fadura)",
+      "fechaInicio": "2026-05",
+      "fechaFin": "2026-05",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-05",
+          "ronda": "R32",
+          "rival": "Mikel Garcia de Castro",
+          "resultado": "1-6 1-6",
+          "ganado": false,
+          "rankingRival": "3055"
+        }
+      ],
+      "puntosGanados": 1.25
+    },
+    {
+      "id": "xls-2026-06-memorial-jesus-luengo",
+      "origen": "excel",
+      "nombre": "Memorial Jesus Luengo",
+      "sede": "Arrigorriaga",
+      "fechaInicio": "2026-06",
+      "fechaFin": "2026-06",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-06",
+          "ronda": "R16",
+          "rival": "Paul Daniel Gijon",
+          "resultado": "6-4 6-0",
+          "ganado": true,
+          "rankingRival": "3206"
+        },
+        {
+          "fecha": "2026-06",
+          "ronda": "QF",
+          "rival": "Ander Perez",
+          "resultado": "7-5 4-6 10-7",
+          "ganado": true,
+          "rankingRival": "943"
+        },
+        {
+          "fecha": "2026-06",
+          "ronda": "SF",
+          "rival": "Ander Urquiza",
+          "resultado": "2-6 1-6",
+          "ganado": false,
+          "rankingRival": "379"
+        }
+      ],
+      "puntosGanados": 123
+    },
+    {
+      "id": "xls-2026-06-itf-laukariz",
+      "origen": "excel",
+      "nombre": "ITF Laukariz",
+      "sede": "Laukariz",
+      "fechaInicio": "2026-06",
+      "fechaFin": "2026-06",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-06",
+          "ronda": "1ºR previa",
+          "rival": "Arce Mario",
+          "resultado": "1-6 1-6",
+          "ganado": false,
+          "rankingRival": "172 (2155)"
+        }
+      ],
+      "puntosGanados": 0
+    },
+    {
+      "id": "xls-2026-07-ibp-santurtzi",
+      "origen": "excel",
+      "nombre": "IBP Santurtzi",
+      "sede": "Santurtzi",
+      "fechaInicio": "2026-07",
+      "fechaFin": "2026-07",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-07",
+          "ronda": "1ºR previa",
+          "rival": "Pablo Echave-Sustaeta",
+          "resultado": "3-6 3-6",
+          "ganado": false,
+          "rankingRival": "2509"
+        }
+      ]
+    },
+    {
+      "id": "xls-2026-08-open-la-cantabrica",
+      "origen": "excel",
+      "nombre": "Open La Cantabrica",
+      "sede": "Santander(Cantabrica)",
+      "fechaInicio": "2026-08",
+      "fechaFin": "2026-08",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-08",
+          "ronda": "R16",
+          "rival": "Pablo Garcia Cueto",
+          "resultado": "4-6 2-6",
+          "ganado": false,
+          "rankingRival": "4432"
+        }
+      ]
+    },
+    {
+      "id": "xls-2026-08-kaialde-international-trophy",
+      "origen": "excel",
+      "nombre": "Kaialde International Trophy",
+      "sede": "Santurtzi",
+      "fechaInicio": "2026-08",
+      "fechaFin": "2026-08",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-08",
+          "ronda": "SF",
+          "rival": "Javier Bernaola",
+          "resultado": "3-6 0-6",
+          "ganado": false,
+          "rankingRival": "585"
+        }
+      ]
+    },
+    {
+      "id": "xls-2026-08-open-astillero",
+      "origen": "excel",
+      "nombre": "Open Astillero",
+      "sede": "Santander(Cantabrica)",
+      "fechaInicio": "2026-08",
+      "fechaFin": "2026-08",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-08",
+          "ronda": "R16",
+          "rival": "Ibon Gonzalez",
+          "resultado": "2-6 3-6",
+          "ganado": false,
+          "rankingRival": "1837"
+        }
+      ]
+    },
+    {
+      "id": "xls-2026-09-55ojose-maria-ortega-pochin",
+      "origen": "excel",
+      "nombre": "55º Jose Maria Ortega Pochin",
+      "sede": "Vitoria(Peña)",
+      "fechaInicio": "2026-09",
+      "fechaFin": "2026-09",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-09",
+          "ronda": "R16",
+          "rival": "Ivan Rodrigo",
+          "resultado": "1-6 2-6",
+          "ganado": false,
+          "rankingRival": "3002"
+        }
+      ]
+    },
+    {
+      "id": "xls-2026-10-torneo-absolut-cdad-raqueta",
+      "origen": "excel",
+      "nombre": "Torneo Absolut Cdad. Raqueta",
+      "sede": "Madrid(CDCR)",
+      "fechaInicio": "2026-10",
+      "fechaFin": "2026-10",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-10",
+          "ronda": "R16",
+          "rival": "Leo Ferrera",
+          "resultado": "6-2 2-6 6-10",
+          "ganado": false,
+          "rankingRival": "613"
+        }
+      ]
+    },
+    {
+      "id": "xls-2026-10-memorial-borja-eguizabal",
+      "origen": "excel",
+      "nombre": "Memorial Borja Eguizabal",
+      "sede": "Getxo (Fadura)",
+      "fechaInicio": "2026-10",
+      "fechaFin": "2026-10",
+      "soloMes": true,
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-10",
+          "ronda": "R16",
+          "rival": "Pablo Merino",
+          "resultado": "5-7 6-2 12-14",
+          "ganado": false,
+          "rankingRival": "1036"
+        }
+      ]
+    }
+  ]
 }
