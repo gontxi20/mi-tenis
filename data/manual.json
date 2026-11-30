@@ -74,7 +74,12 @@
     {
       "id": "f1796058755508",
       "clave": "rfet-2025-12-29-torneo-de-reyes-rookie|2025-12-29|F|Alfonso Vegara Gorroño",
-      "ruta": "fotos/2026/f1796058755508.jpg"
+      "ruta": "fotos/2026/f1796058755508.jpg",
+      "encuadre": {
+        "z": 1.2,
+        "cx": 0.5039016582876266,
+        "cy": 0.5439455595228945
+      }
     },
     {
       "id": "f1796058879428",
