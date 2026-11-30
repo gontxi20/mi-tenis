@@ -754,27 +754,39 @@ function hitos() {
   return h;
 }
 
+// Los recuerdos guardados pueden ser propios o sustituir/ocultar un hito automático (mismo id)
 function vistaRecuerdos() {
-  const items = [...hitos(), ...recuerdos.map((r) => ({ ...r, emoji: '⭐', clave: r.id }))]
-    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  const porId = new Map(recuerdos.map((r) => [r.id, r]));
+  const auto = hitos();
+  const ocultos = auto.filter((h) => porId.get(h.id)?.oculto);
+  const items = [
+    ...auto.filter((h) => !porId.has(h.id)),
+    ...recuerdos.filter((r) => !r.oculto).map((r) => ({ ...r, emoji: r.emoji || '⭐', clave: r.clave || r.id })),
+  ].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
   let h = `<div class="cabecera"><h2 class="sec-t">Mis recuerdos</h2><button class="mini" data-accion="recuerdo">+ Añadir recuerdo</button></div>`;
-  if (!items.length) return h + '<div class="vacio">Aún no hay recuerdos.</div>';
+  if (!items.length) h += '<div class="vacio">Aún no hay recuerdos.</div>';
   h += '<div class="linea">' + items.map((it) => `<div class="hito">
     <div class="punto">${it.emoji}</div>
-    <div class="card"><div class="meta">${esc(fFecha(it.fecha))}${it.auto ? ' · automático' : ''}</div>
+    <div class="card"><div class="meta">${esc(fFecha(it.fecha))}</div>
       <h3>${esc(it.titulo)}</h3>${it.texto ? `<div class="meta">${esc(it.texto)}</div>` : ''}
       ${htmlFotos(fotosDe(it.clave))}
-      <div class="acc-partido">${it.clave ? `<button class="mini-link" data-foto="${esc(it.clave)}">📷 Añadir foto</button>` : ''}
-      ${it.auto ? '' : `<button class="borrar" data-borrar-recuerdo="${esc(it.id)}">Borrar</button>`}</div>
+      <div class="acc-partido"><button class="mini-link" data-foto="${esc(it.clave)}">📷 Añadir foto</button>
+      <button class="mini-link" data-editar-recuerdo="${esc(it.id)}">Editar</button>
+      <button class="borrar" data-borrar-recuerdo="${esc(it.id)}">Borrar</button></div>
     </div></div>`).join('') + '</div>';
+  if (ocultos.length) h += `<div class="pie"><button data-accion="restaurar-hitos">Volver a mostrar ${ocultos.length} recuerdo${ocultos.length > 1 ? 's' : ''} automático${ocultos.length > 1 ? 's' : ''} borrado${ocultos.length > 1 ? 's' : ''}</button></div>`;
   return h;
 }
 
 const dlgR = $('#dlg-recuerdo');
-let fotoRecuerdo = null;
-function abrirRecuerdo() {
+let fotoRecuerdo = null, editando = null;
+function abrirRecuerdo(id) {
   const f = dlgR.querySelector('form'); f.reset(); fotoRecuerdo = null;
-  f.fecha.value = isoLocal(hoy()); dlgR.querySelector('#rec-foto-nombre').textContent = '';
+  editando = id ? (recuerdos.find((r) => r.id === id) || hitos().find((h) => h.id === id)) : null;
+  dlgR.querySelector('h2').textContent = editando ? 'Editar recuerdo' : 'Nuevo recuerdo';
+  f.titulo.value = editando?.titulo || ''; f.texto.value = editando?.texto || '';
+  f.fecha.value = editando?.fecha?.slice(0, 10) || isoLocal(hoy());
+  dlgR.querySelector('#rec-foto-nombre').textContent = '';
   dlgR.showModal();
 }
 dlgR.addEventListener('click', async (e) => {
@@ -785,9 +797,18 @@ dlgR.addEventListener('click', async (e) => {
 dlgR.addEventListener('close', async () => {
   if (dlgR.returnValue !== 'ok') return;
   const f = dlgR.querySelector('form');
-  const r = { id: 'r' + Date.now(), titulo: f.titulo.value.trim(), fecha: f.fecha.value, texto: f.texto.value.trim() };
-  recuerdos.push(r); guardar(); render();
-  if (fotoRecuerdo) await subirFoto(r.id, fotoRecuerdo);
+  const campos = { titulo: f.titulo.value.trim(), fecha: f.fecha.value, texto: f.texto.value.trim() };
+  let r;
+  if (editando) {
+    // Al editar un hito automático se guarda una copia con su mismo id, que lo sustituye
+    r = { id: editando.id, ...(editando.clave ? { clave: editando.clave } : {}), ...(editando.emoji ? { emoji: editando.emoji } : {}), ...campos };
+    recuerdos = [...recuerdos.filter((x) => x.id !== r.id), r];
+  } else {
+    r = { id: 'r' + Date.now(), ...campos };
+    recuerdos.push(r);
+  }
+  guardar(); render();
+  if (fotoRecuerdo) await subirFoto(r.clave || r.id, fotoRecuerdo);
 });
 
 document.addEventListener('click', async (e) => {
@@ -796,11 +817,25 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.foto) { const a = await elegirFoto(); if (a) subirFoto(b.dataset.foto, a); }
   else if (b.dataset.ver) verFoto(b.dataset.ver);
   else if (b.dataset.accion === 'recuerdo') abrirRecuerdo();
+  else if (b.dataset.editarRecuerdo) abrirRecuerdo(b.dataset.editarRecuerdo);
+  else if (b.dataset.accion === 'restaurar-hitos') {
+    const auto = new Set(hitos().map((h) => h.id));
+    recuerdos = recuerdos.map((r) => (auto.has(r.id) && r.oculto ? { ...r, oculto: false, _quitar: true } : r));
+    for (const r of recuerdos.filter((x) => x._quitar)) borrados.add(r.id);
+    recuerdos = recuerdos.filter((r) => !r._quitar); guardar(); render();
+  }
   else if (b.dataset.borrarRecuerdo && confirm('¿Borrar este recuerdo?')) {
     const id = b.dataset.borrarRecuerdo;
-    borrados.add(id); recuerdos = recuerdos.filter((r) => r.id !== id);
-    for (const f of fotosDe(id)) borrados.add(f.id);
-    fotos = fotos.filter((f) => f.clave !== id); guardar(); render();
+    const esAuto = hitos().some((h) => h.id === id);
+    if (esAuto) {
+      // Un hito automático no se puede borrar de los datos: se oculta
+      recuerdos = [...recuerdos.filter((r) => r.id !== id), { id, oculto: true }];
+    } else {
+      borrados.add(id); recuerdos = recuerdos.filter((r) => r.id !== id);
+      for (const f of fotosDe(id)) borrados.add(f.id);
+      fotos = fotos.filter((f) => f.clave !== id);
+    }
+    guardar(); render();
   }
 });
 
