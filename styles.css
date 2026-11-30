@@ -143,3 +143,5 @@ dialog input[type=checkbox] { width: 20px; height: 20px; }
 button.kpi.pulsable { text-align: left; font: inherit; color: inherit; cursor: pointer; }
 button.kpi.pulsable .l { color: var(--brand); font-weight: 600; }
 .atras { border: 0; background: none; color: var(--brand); padding: 0 0 4px; font-weight: 600; font-size: 16px; }
+
+.card a { color: var(--brand); font-weight: 600; text-decoration: none; }

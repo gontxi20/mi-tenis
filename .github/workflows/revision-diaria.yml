@@ -19,10 +19,18 @@ jobs:
         with:
           node-version: 22
       - name: KTK
+        continue-on-error: true
         env:
           KTK_USER: ${{ secrets.KTK_USER }}
           KTK_PASS: ${{ secrets.KTK_PASS }}
         run: node scripts/ktk.mjs
+      - name: RFET
+        continue-on-error: true
+        env:
+          RFET_ID_JUGADOR: ${{ secrets.RFET_ID_JUGADOR }}
+          ISQUAD_USER: ${{ secrets.ISQUAD_USER }}
+          ISQUAD_PASS: ${{ secrets.ISQUAD_PASS }}
+        run: node scripts/rfet.mjs
       - name: Guardar cambios
         run: |
           git config user.name "revision-diaria"

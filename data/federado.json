@@ -1,5 +1,73 @@
 {
-  "ranking": [],
+  "actualizado": "2026-11-30T15:18:26.048Z",
+  "estadoRevision": {
+    "fecha": "2026-11-30T15:18:26.043Z"
+  },
+  "ranking": [
+    {
+      "fecha": "2026-02-28",
+      "posicion": 7292,
+      "puntos": 39,
+      "categoria": "3ª Categoría G-5",
+      "idRanking": 183
+    },
+    {
+      "fecha": "2026-03-31",
+      "posicion": 6868,
+      "puntos": 45,
+      "categoria": "3ª Categoría G-6",
+      "idRanking": 199
+    },
+    {
+      "fecha": "2026-04-30",
+      "posicion": 4185,
+      "puntos": 96,
+      "categoria": "3ª Categoría G-6",
+      "idRanking": 219
+    },
+    {
+      "fecha": "2026-05-31",
+      "posicion": 4260,
+      "puntos": 99,
+      "categoria": "3ª Categoría G-6",
+      "idRanking": 235
+    },
+    {
+      "fecha": "2026-06-30",
+      "posicion": 2186,
+      "puntos": 228,
+      "categoria": "3ª Categoría G-7",
+      "idRanking": 251
+    },
+    {
+      "fecha": "2026-07-31",
+      "posicion": 2186,
+      "puntos": 229,
+      "categoria": "3ª Categoría G-7",
+      "idRanking": 271
+    },
+    {
+      "fecha": "2026-08-31",
+      "posicion": 2167,
+      "puntos": 233,
+      "categoria": "3ª Categoría G-7",
+      "idRanking": 283
+    },
+    {
+      "fecha": "2026-09-30",
+      "posicion": 2170,
+      "puntos": 233,
+      "categoria": "3ª Categoría G-7",
+      "idRanking": 299
+    },
+    {
+      "fecha": "2026-10-31",
+      "posicion": 2022,
+      "puntos": 233,
+      "categoria": "3ª Categoría G-7",
+      "idRanking": 310
+    }
+  ],
   "torneos": [
     {
       "id": "xls-2025-11-ctp-fin-de-ano",
@@ -20,7 +88,8 @@
           "rankingRival": "1398"
         }
       ],
-      "puntosGanados": 1.25
+      "puntosGanados": 1.25,
+      "oculto": true
     },
     {
       "id": "xls-2025-11-prince-9-pro-tenis-oviedo",
@@ -41,7 +110,8 @@
           "rankingRival": "5943"
         }
       ],
-      "puntosGanados": 1.25
+      "puntosGanados": 1.25,
+      "oculto": true
     },
     {
       "id": "xls-2026-01-torneo-de-reyes",
@@ -78,7 +148,8 @@
           "rankingRival": "11.000+"
         }
       ],
-      "puntosGanados": 35
+      "puntosGanados": 35,
+      "oculto": true
     },
     {
       "id": "xls-2026-01-open-oviedo",
@@ -99,7 +170,8 @@
           "rankingRival": "785"
         }
       ],
-      "puntosGanados": 1.25
+      "puntosGanados": 1.25,
+      "oculto": true
     },
     {
       "id": "xls-2026-02-2xl-open-ciudad-de-vitoria",
@@ -120,7 +192,8 @@
           "rankingRival": "1306"
         }
       ],
-      "puntosGanados": 1.25
+      "puntosGanados": 1.25,
+      "oculto": true
     },
     {
       "id": "xls-2026-03-x-open-kio-la-cantabrica",
@@ -149,7 +222,8 @@
           "rankingRival": "2598"
         }
       ],
-      "puntosGanados": 4.5
+      "puntosGanados": 4.5,
+      "oculto": true
     },
     {
       "id": "xls-2026-03-vnr-equipos-jolaseta",
@@ -170,7 +244,8 @@
           "rankingRival": "14674"
         }
       ],
-      "puntosGanados": 5
+      "puntosGanados": 5,
+      "oculto": true
     },
     {
       "id": "xls-2026-04-torneo-de-pascua",
@@ -215,7 +290,8 @@
           "rankingRival": "1787"
         }
       ],
-      "puntosGanados": 51.25
+      "puntosGanados": 51.25,
+      "oculto": true
     },
     {
       "id": "xls-2026-05-memorial-ines-de-pablo",
@@ -236,7 +312,8 @@
           "rankingRival": "2616"
         }
       ],
-      "puntosGanados": 1.25
+      "puntosGanados": 1.25,
+      "oculto": true
     },
     {
       "id": "xls-2026-05-45otrofeo-fadura",
@@ -257,7 +334,8 @@
           "rankingRival": "3288"
         }
       ],
-      "puntosGanados": 1.25
+      "puntosGanados": 1.25,
+      "oculto": true
     },
     {
       "id": "xls-2026-05-campeonato-de-vizcaya",
@@ -278,7 +356,8 @@
           "rankingRival": "3055"
         }
       ],
-      "puntosGanados": 1.25
+      "puntosGanados": 1.25,
+      "oculto": true
     },
     {
       "id": "xls-2026-06-memorial-jesus-luengo",
@@ -315,7 +394,8 @@
           "rankingRival": "379"
         }
       ],
-      "puntosGanados": 123
+      "puntosGanados": 123,
+      "oculto": true
     },
     {
       "id": "xls-2026-06-itf-laukariz",
@@ -336,7 +416,8 @@
           "rankingRival": "172 (2155)"
         }
       ],
-      "puntosGanados": 0
+      "puntosGanados": 0,
+      "oculto": false
     },
     {
       "id": "xls-2026-07-ibp-santurtzi",
@@ -356,7 +437,8 @@
           "ganado": false,
           "rankingRival": "2509"
         }
-      ]
+      ],
+      "oculto": true
     },
     {
       "id": "xls-2026-08-open-la-cantabrica",
@@ -376,7 +458,8 @@
           "ganado": false,
           "rankingRival": "4432"
         }
-      ]
+      ],
+      "oculto": true
     },
     {
       "id": "xls-2026-08-kaialde-international-trophy",
@@ -396,7 +479,8 @@
           "ganado": false,
           "rankingRival": "585"
         }
-      ]
+      ],
+      "oculto": true
     },
     {
       "id": "xls-2026-08-open-astillero",
@@ -416,7 +500,8 @@
           "ganado": false,
           "rankingRival": "1837"
         }
-      ]
+      ],
+      "oculto": true
     },
     {
       "id": "xls-2026-09-55ojose-maria-ortega-pochin",
@@ -436,7 +521,8 @@
           "ganado": false,
           "rankingRival": "3002"
         }
-      ]
+      ],
+      "oculto": true
     },
     {
       "id": "xls-2026-10-torneo-absolut-cdad-raqueta",
@@ -456,7 +542,8 @@
           "ganado": false,
           "rankingRival": "613"
         }
-      ]
+      ],
+      "oculto": false
     },
     {
       "id": "xls-2026-10-memorial-borja-eguizabal",
@@ -476,7 +563,443 @@
           "ganado": false,
           "rankingRival": "1036"
         }
+      ],
+      "oculto": false
+    },
+    {
+      "id": "rfet-2025-11-07-torneo-ctp-fin-de-ano",
+      "origen": "rfet",
+      "nombre": "Torneo CTP Fin de Año",
+      "fechaInicio": "2025-11-07",
+      "fechaFin": "2025-11-23",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2025-11-07",
+          "ronda": "R32",
+          "rival": "Eduardo Echeverria Sanz",
+          "ganado": false,
+          "resultado": "1-6 3-6",
+          "rankingRival": "1398"
+        }
       ]
+    },
+    {
+      "id": "rfet-2025-11-21-torneo-prince-9-pro-tenis-oviedo",
+      "origen": "rfet",
+      "nombre": "Torneo Prince-9 - Pro Tenis Oviedo",
+      "fechaInicio": "2025-11-21",
+      "fechaFin": "2025-11-30",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2025-11-21",
+          "ronda": "R16",
+          "rival": "Manuel Sandoval Martinez",
+          "ganado": false,
+          "resultado": "4-6 1-6",
+          "rankingRival": "5943"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2025-12-29-torneo-de-reyes-rookie",
+      "origen": "rfet",
+      "nombre": "Torneo de Reyes - Rookie",
+      "fechaInicio": "2025-12-29",
+      "fechaFin": "2026-01-05",
+      "estado": "jugado",
+      "puntosGanados": 35,
+      "partidos": [
+        {
+          "fecha": "2025-12-29",
+          "ronda": "QF",
+          "rival": "Ruben Ruiz Jurado",
+          "ganado": true,
+          "resultado": "6-1 6-1",
+          "rankingRival": "10536"
+        },
+        {
+          "fecha": "2025-12-29",
+          "ronda": "SF",
+          "rival": "Jaime Oraa Ruiz de Velasco",
+          "ganado": true,
+          "resultado": "6-0 7-6",
+          "rankingRival": "9991"
+        },
+        {
+          "fecha": "2025-12-29",
+          "ronda": "F",
+          "rival": "Alfonso Vegara Gorroño",
+          "ganado": true,
+          "resultado": "3-6 6-1 10-5"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-01-30-open-oviedo-ciudad-europea-del-deporte-prueba-2",
+      "origen": "rfet",
+      "nombre": "Open Oviedo Ciudad Europea del Deporte Prueba:2",
+      "fechaInicio": "2026-01-30",
+      "fechaFin": "2026-02-08",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-01-30",
+          "ronda": "R16",
+          "rival": "Hugo Gomez-Zorrilla Anguiano",
+          "ganado": false,
+          "resultado": "6-3 4-6 6-10",
+          "rankingRival": "863"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-02-28-2-xl-trofeo-open-ciudad-de-vitoria-2026-absoluta-1",
+      "origen": "rfet",
+      "nombre": "2. XL Trofeo Open Ciudad de Vitoria 2026 - Absoluta (1)",
+      "fechaInicio": "2026-02-28",
+      "fechaFin": "2026-03-08",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-02-28",
+          "ronda": "R16",
+          "rival": "Miguel Rio Navarro",
+          "ganado": false,
+          "resultado": "3-6 4-6",
+          "rankingRival": "2401"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-03-14-x-open-kio-la-cantabrica",
+      "origen": "rfet",
+      "nombre": "X Open KIO La Cantabrica",
+      "fechaInicio": "2026-03-14",
+      "fechaFin": "2026-03-22",
+      "estado": "jugado",
+      "puntosGanados": 4.5,
+      "partidos": [
+        {
+          "fecha": "2026-03-14",
+          "ronda": "Previa R16",
+          "rival": "Jorge Lozano Lopez",
+          "ganado": true,
+          "resultado": "6-3 6-1",
+          "rankingRival": "4796"
+        },
+        {
+          "fecha": "2026-03-14",
+          "ronda": "Previa QF",
+          "rival": "Alberto Lopez Garcia",
+          "ganado": false,
+          "resultado": "7-5 1-6 7-10",
+          "rankingRival": "2598"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-04-06-campeonato-de-pascua",
+      "origen": "rfet",
+      "nombre": "Campeonato de Pascua",
+      "fechaInicio": "2026-04-06",
+      "fechaFin": "2026-04-12",
+      "estado": "jugado",
+      "puntosGanados": 51.25,
+      "partidos": [
+        {
+          "fecha": "2026-04-06",
+          "ronda": "R32",
+          "rival": "Ander Corral Armendariz",
+          "ganado": true,
+          "resultado": "6-3 6-0",
+          "rankingRival": "2418"
+        },
+        {
+          "fecha": "2026-04-06",
+          "ronda": "R16",
+          "rival": "Alex Garagorri Barrenetxea",
+          "ganado": true,
+          "resultado": "6-3 6-1",
+          "rankingRival": "1372"
+        },
+        {
+          "fecha": "2026-04-06",
+          "ronda": "QF",
+          "rival": "Diego Gabilondo Barros",
+          "ganado": true,
+          "resultado": "3-6 6-2 11-9",
+          "rankingRival": "1035"
+        },
+        {
+          "fecha": "2026-04-06",
+          "ronda": "SF",
+          "rival": "Julen Careaga Diaz de Otaz",
+          "ganado": false,
+          "resultado": "1-6 1-6",
+          "rankingRival": "1784"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-05-09-vii-copa-masculina-ines-de-pablo-llorens",
+      "origen": "rfet",
+      "nombre": "VII Copa Masculina Inés de Pablo Llorens",
+      "fechaInicio": "2026-05-09",
+      "fechaFin": "2026-05-17",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-05-09",
+          "ronda": "R32",
+          "rival": "Joaquin Alejandro Parissenti Tompkins",
+          "ganado": false,
+          "resultado": "4-6 6-7",
+          "rankingRival": "2608"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-05-16-46-trofeo-ct-fadura",
+      "origen": "rfet",
+      "nombre": "46º Trofeo CT Fadura",
+      "fechaInicio": "2026-05-16",
+      "fechaFin": "2026-05-24",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-05-16",
+          "ronda": "R32",
+          "rival": "Pablo Echave-Sustaeta Egel",
+          "ganado": false,
+          "resultado": "2-6 2-6",
+          "rankingRival": "3288"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-02-07-campeonato-vasconavarroriojanocantabro-por-clubs-f",
+      "origen": "rfet",
+      "nombre": "Campeonato Vasconavarroriojanocántabro por Clubs - Fase de Descenso Directo a 3ª (4º G1 2ª Cat- 4º G2 2ª Cat) (Equipos)",
+      "fechaInicio": "2026-02-07",
+      "fechaFin": "2026-05-31",
+      "estado": "jugado",
+      "puntosGanados": 5,
+      "partidos": [
+        {
+          "fecha": "2026-02-07",
+          "ronda": "Liga",
+          "rival": "Jon Ander Garcia Blanco",
+          "ganado": true,
+          "resultado": "6-7 6-4 10-4",
+          "rankingRival": "12910"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-05-30-campeonato-de-bizkaia-absoluto",
+      "origen": "rfet",
+      "nombre": "Campeonato de Bizkaia Absoluto",
+      "fechaInicio": "2026-05-30",
+      "fechaFin": "2026-06-07",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-05-30",
+          "ronda": "R32",
+          "rival": "Mikel Garcia de Castro",
+          "ganado": false,
+          "resultado": "1-6 1-6",
+          "rankingRival": "3055"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-06-06-viii-torneo-arrigorriagako-tenis-kluba-memorial-je",
+      "origen": "rfet",
+      "nombre": "VIII Torneo Arrigorriagako Tenis Kluba \"Memorial Jesus Luengo Soler\"",
+      "fechaInicio": "2026-06-06",
+      "fechaFin": "2026-06-14",
+      "estado": "jugado",
+      "puntosGanados": 123,
+      "partidos": [
+        {
+          "fecha": "2026-06-06",
+          "ronda": "R16",
+          "rival": "Paul Daniel Gijon Arruabarrena",
+          "ganado": true,
+          "resultado": "6-4 6-0",
+          "rankingRival": "3206"
+        },
+        {
+          "fecha": "2026-06-06",
+          "ronda": "QF",
+          "rival": "Ander Perez Lopez",
+          "ganado": true,
+          "resultado": "7-5 4-6 10-7",
+          "rankingRival": "943"
+        },
+        {
+          "fecha": "2026-06-06",
+          "ronda": "SF",
+          "rival": "Ander Urquiza Rotaetxe",
+          "ganado": false,
+          "resultado": "2-6 1-6",
+          "rankingRival": "385"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-06-12-pre-previa-41-open-kiroleta",
+      "origen": "rfet",
+      "nombre": "Pre Previa 41º Open Kiroleta",
+      "fechaInicio": "2026-06-12",
+      "fechaFin": "2026-06-20",
+      "estado": "jugado",
+      "puntosGanados": 0,
+      "noComputa": true,
+      "nota": "W.O. justificado",
+      "partidos": []
+    },
+    {
+      "id": "rfet-2026-07-04-campeonato-de-euskadi-absoluto-trofeo-howden-memor",
+      "origen": "rfet",
+      "nombre": "Campeonato de Euskadi Absoluto Trofeo Howden \"Memorial Jose Mª Castellanos Padre E Hijo\"",
+      "fechaInicio": "2026-07-04",
+      "fechaFin": "2026-07-11",
+      "estado": "jugado",
+      "puntosGanados": 0,
+      "noComputa": true,
+      "nota": "W.O. justificado",
+      "partidos": []
+    },
+    {
+      "id": "rfet-2026-07-10-ibp-viii-torneo-masculino-el-carmen-karmen-tenis-l",
+      "origen": "rfet",
+      "nombre": "IBP VIII Torneo Masculino \"El Carmen\" - \"Karmen Tenis Lehiaketa\" - División 1",
+      "fechaInicio": "2026-07-10",
+      "fechaFin": "2026-07-19",
+      "estado": "jugado",
+      "puntosGanados": 0.25,
+      "noComputa": true,
+      "partidos": [
+        {
+          "fecha": "2026-07-10",
+          "ronda": "Previa R16",
+          "rival": "Pablo Echave-Sustaeta Egel",
+          "ganado": false,
+          "resultado": "3-6 3-6",
+          "rankingRival": "2468"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-07-18-xxxix-open-de-mendizorrotza-ibp-tenis-2026-1-1-000",
+      "origen": "rfet",
+      "nombre": "XXXIX Open de Mendizorrotza IBP Tenis 2026 (1) 1.000",
+      "fechaInicio": "2026-07-18",
+      "fechaFin": "2026-07-25",
+      "estado": "jugado",
+      "puntosGanados": 0,
+      "noComputa": true,
+      "nota": "W.O. justificado",
+      "partidos": []
+    },
+    {
+      "id": "rfet-2026-08-01-open-la-cantabrica",
+      "origen": "rfet",
+      "nombre": "Open La Cantábrica",
+      "fechaInicio": "2026-08-01",
+      "fechaFin": "2026-08-09",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-08-01",
+          "ronda": "R16",
+          "rival": "Pablo Garcia Cueto",
+          "ganado": false,
+          "resultado": "4-6 2-6",
+          "rankingRival": "4432"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-08-13-12-kaialde-santurtzi-international-trophy-2026-abs",
+      "origen": "rfet",
+      "nombre": "12º Kaialde Santurtzi International Trophy 2026 Absoluto",
+      "fechaInicio": "2026-08-13",
+      "fechaFin": "2026-08-16",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-08-13",
+          "ronda": "SF",
+          "rival": "Javier Bernaola Maestu",
+          "ganado": false,
+          "resultado": "3-6 0-6",
+          "rankingRival": "585"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-08-22-open-astillero",
+      "origen": "rfet",
+      "nombre": "Open Astillero",
+      "fechaInicio": "2026-08-22",
+      "fechaFin": "2026-08-30",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "partidos": [
+        {
+          "fecha": "2026-08-22",
+          "ronda": "R16",
+          "rival": "Ibon Gonzalez Huerga",
+          "ganado": false,
+          "resultado": "2-6 3-6",
+          "rankingRival": "1837"
+        }
+      ]
+    },
+    {
+      "id": "rfet-2026-09-19-lv-memorial-jose-maria-ortega-pochin",
+      "origen": "rfet",
+      "nombre": "LV Memorial José María Ortega Pochín",
+      "fechaInicio": "2026-09-19",
+      "fechaFin": "2026-09-27",
+      "estado": "jugado",
+      "puntosGanados": 1.25,
+      "noComputa": true,
+      "partidos": [
+        {
+          "fecha": "2026-09-19",
+          "ronda": "R16",
+          "rival": "Ivan Rodrigo Marin",
+          "ganado": false,
+          "resultado": "1-6 2-6",
+          "rankingRival": "3014"
+        }
+      ]
+    },
+    {
+      "id": "rfet-insc-134614",
+      "origen": "rfet-insc",
+      "nombre": "X Torneo de Navidad Open Absoluto 2026 (1-3)",
+      "fechaInicio": "2026-12-05",
+      "fechaFin": "2026-12-08",
+      "estado": "proximo",
+      "categoria": "Absoluta M",
+      "enlace": "https://resultadostenis.isquad.es/1/campeonato/32979",
+      "partidos": []
     }
   ]
 }

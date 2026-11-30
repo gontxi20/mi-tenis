@@ -35,7 +35,7 @@ const fFecha = (iso, conHora = false) => {
 const jugado = (p) => !!p.resultado;
 
 function torneosDe(seccion) {
-  const base = (estado.datos[seccion]?.torneos || []).map((t) => ({ ...t, partidos: [...(t.partidos || [])] }));
+  const base = (estado.datos[seccion]?.torneos || []).filter((t) => !t.oculto).map((t) => ({ ...t, partidos: [...(t.partidos || [])] }));
   // Mezcla los partidos manuales, agrupados por torneo
   for (const m of manuales.filter((m) => m.seccion === seccion)) {
     let t = base.find((t) => t.nombre === m.torneo);
@@ -87,6 +87,8 @@ function htmlTorneo(t) {
     <div>${campeon}${etiqueta ? `<span class="badge">${esc(etiqueta)}</span>` : ''}${puntos}</div>
     <h3>${esc(t.nombre)}</h3>
     <div class="meta">${esc(lugar)}</div>
+    ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
+    ${t.enlace ? `<div class="meta"><a href="${esc(t.enlace)}" target="_blank" rel="noopener">Ver cuadro y orden de juego ›</a></div>` : ''}
     ${t.partidos.length ? `<div style="margin-top:8px">${t.partidos.map((p) => htmlPartido(p)).join('')}</div>` : '<div class="meta" style="margin-top:8px">Sin partidos todavía</div>'}
   </div>`;
 }
@@ -168,7 +170,7 @@ function vistaRanking() {
     <div class="kpi"><div class="v">${act.posicion.toLocaleString('es-ES')}</div><div class="l">Posición ${ant ? flecha(dPos) : ''}</div></div>
     <div class="kpi"><div class="v">${act.puntos}</div><div class="l">Puntos ${ant ? flecha(dPts) : ''}</div></div>
     <div class="kpi"><div class="v">${mejor.toLocaleString('es-ES')}</div><div class="l">Mejor posición</div></div>
-    <div class="kpi"><div class="v">${serie.length}</div><div class="l">Registros guardados</div></div>
+    <div class="kpi"><div class="v">${act.categoria ? esc(act.categoria.replace('Categoría ', '')) : serie.length}</div><div class="l">${act.categoria ? 'Categoría' : 'Registros guardados'}</div></div>
   </div>
   <h2 class="sec-t">Evolución</h2>
   <div class="card chart">
