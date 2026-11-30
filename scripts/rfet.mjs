@@ -5,6 +5,7 @@
 //   ISQUAD_USER=... ISQUAD_PASS=...          (opcional) torneos en los que estás inscrito
 //   node scripts/rfet.mjs [--fixture ruta.json]
 import { readFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 
 const RUTA = new URL('../data/federado.json', import.meta.url);
 const FICHA = 'https://tenis.isquad.es/tenis_ficha_jugador_ranking.php';
@@ -212,4 +213,4 @@ async function main() {
   console.log(`::notice title=RFET::ranking ${ranking.length} meses, ${jugados.length} torneos jugados, ${inscritos.length} inscritos, ${excelSinPareja.length} del Excel sin pareja`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { const c = e.cause ? ` (${e.cause.code || ''} ${e.cause.message || ''} en ${e.cause.host || e.cause.hostname || ''})` : ''; console.error(`::error title=RFET::${e.message}${c}`); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { const c = e.cause ? ` (${e.cause.code || ''} ${e.cause.message || ''} en ${e.cause.host || e.cause.hostname || ''})` : ''; console.error(`::error title=RFET::${e.message}${c}`); process.exit(1); });
