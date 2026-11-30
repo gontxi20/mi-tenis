@@ -28,14 +28,7 @@ jobs:
           KTK_USER: ${{ secrets.KTK_USER }}
           KTK_PASS: ${{ secrets.KTK_PASS }}
         run: node scripts/ktk.mjs
-      - name: RFET
-        id: rfet
-        continue-on-error: true
-        env:
-          RFET_ID_JUGADOR: ${{ secrets.RFET_ID_JUGADOR }}
-          ISQUAD_USER: ${{ secrets.ISQUAD_USER }}
-          ISQUAD_PASS: ${{ secrets.ISQUAD_PASS }}
-        run: node scripts/rfet.mjs
+      # La RFET (iSQUAD) no acepta conexiones desde los servidores de GitHub: scripts/rfet.mjs se ejecuta desde otro sitio.
       - name: Guardar cambios
         run: |
           git config user.name "revision-diaria"
@@ -44,7 +37,7 @@ jobs:
           git diff --cached --quiet || git commit -m "Revisión diaria $(date -u +%Y-%m-%d)"
           git push
       - name: Avisar si algo ha fallado
-        if: steps.ktk.outcome == 'failure' || steps.rfet.outcome == 'failure'
+        if: steps.ktk.outcome == 'failure'
         run: |
-          echo "::error::KTK: ${{ steps.ktk.outcome }} · RFET: ${{ steps.rfet.outcome }}"
+          echo "::error::KTK: ${{ steps.ktk.outcome }}"
           exit 1
