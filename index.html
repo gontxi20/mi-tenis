@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mi Tenis</title>
+  <meta name="theme-color" content="#0f5132">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mi Tenis">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Mi Tenis</h1>
+    <div class="seg" role="tablist" aria-label="Sección">
+      <button data-seccion="federado" class="on">Federado</button>
+      <button data-seccion="otros">Otros</button>
+    </div>
+  </header>
+
+  <main id="vista" aria-live="polite"></main>
+
+  <nav class="bottom" aria-label="Vistas">
+    <button data-vista="proximos" class="on"><span class="ico">📅</span>Próximos</button>
+    <button data-vista="historico"><span class="ico">🏆</span>Histórico</button>
+    <button data-vista="ranking"><span class="ico">📈</span>Ranking</button>
+    <button data-vista="stats"><span class="ico">📊</span>Stats</button>
+    <button data-vista="h2h"><span class="ico">🤝</span>H2H</button>
+  </nav>
+
+  <dialog id="dlg">
+    <form id="form-partido" method="dialog">
+      <h2>Añadir partido</h2>
+      <label>Sección
+        <select name="seccion"><option value="otros">Otros</option><option value="federado">Federado</option></select>
+      </label>
+      <label>Competición
+        <input name="competicion" list="competiciones" placeholder="Social, Laukariz, KTK…" required>
+        <datalist id="competiciones"><option>Social</option><option>Laukariz</option><option>KTK</option></datalist>
+      </label>
+      <label>Torneo <input name="torneo" placeholder="Nombre del torneo o liga" required></label>
+      <label>Fecha y hora <input name="fecha" type="datetime-local" required></label>
+      <label>Ronda <input name="ronda" placeholder="1ª ronda, Jornada 4…"></label>
+      <label>Rival <input name="rival" required></label>
+      <label>Resultado <input name="resultado" placeholder="6-3 6-4 (vacío si aún no se ha jugado)"></label>
+      <label class="check"><input name="ganado" type="checkbox"> Gané</label>
+      <div class="acciones">
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
