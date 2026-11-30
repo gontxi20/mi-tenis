@@ -1,0 +1,32 @@
+name: Revisión diaria
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # cada día a las 7:00 (hora peninsular en invierno)
+  workflow_dispatch: {}    # también se puede lanzar a mano desde la pestaña Actions
+
+permissions:
+  contents: write
+
+concurrency: revision-diaria
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: KTK
+        env:
+          KTK_USER: ${{ secrets.KTK_USER }}
+          KTK_PASS: ${{ secrets.KTK_PASS }}
+        run: node scripts/ktk.mjs
+      - name: Guardar cambios
+        run: |
+          git config user.name "revision-diaria"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Revisión diaria $(date -u +%Y-%m-%d)"
+          git push

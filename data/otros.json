@@ -1,20 +1,479 @@
 {
-  "_nota": "DATOS DE EJEMPLO. KTK se rellenará con la revisión diaria; el resto lo añades desde la app.",
-  "actualizado": "2026-11-30T08:00:00Z",
-  "ranking": [],
+  "actualizado": "2026-11-30T14:59:39.724Z",
+  "ranking": [
+    {
+      "fecha": "2026-11-30",
+      "posicion": 6,
+      "puntos": 4060,
+      "competicion": "KTK"
+    }
+  ],
   "torneos": [
     {
-      "id": "ktk-2026-otono",
-      "nombre": "Liga KTK (ejemplo)",
+      "id": "ktk-uso-2026",
+      "nombre": "KTK US Open 2026",
       "competicion": "KTK",
-      "fechaInicio": "2026-09-15",
-      "fechaFin": "2026-12-31",
       "estado": "proximo",
       "partidos": [
-        { "fecha": "2026-10-20T19:30", "ronda": "Jornada 3", "rival": "Mikel Muestra", "resultado": "6-2 6-3", "ganado": true },
-        { "fecha": "2026-11-12T20:00", "ronda": "Jornada 5", "rival": "Unai Ejemplo", "resultado": "5-7 6-4 8-10", "ganado": false },
-        { "fecha": "2026-12-04T19:00", "ronda": "Jornada 7", "rival": "Ander Demo" }
-      ]
+        {
+          "fecha": "2026-10-06",
+          "ronda": "1R",
+          "rival": "Lsalaspittol",
+          "resultado": "6-2 6-0",
+          "ganado": true,
+          "duracion": "0h59m"
+        },
+        {
+          "fecha": "2026-10-20",
+          "ronda": "2R",
+          "rival": "El Pitbull Josito",
+          "resultado": "6-0 6-2",
+          "ganado": true,
+          "duracion": "0h56m"
+        },
+        {
+          "fecha": "2026-11-15",
+          "ronda": "3R",
+          "rival": "Boris Becker",
+          "resultado": "6-0 6-3",
+          "ganado": true,
+          "duracion": "0h50m"
+        },
+        {
+          "fecha": "2026-11-27",
+          "ronda": "QF",
+          "rival": "Endika",
+          "resultado": "6-1 3-6 10-7",
+          "ganado": true,
+          "duracion": "1h19m"
+        },
+        {
+          "fecha": "",
+          "ronda": "SF",
+          "rival": "Gio / Udakorn"
+        }
+      ],
+      "fechaInicio": "2026-10-06",
+      "fechaFin": "2026-11-27"
+    },
+    {
+      "id": "ktk-mc-2026",
+      "nombre": "KTK Masters Cup 2026",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-11-01",
+          "ronda": "1R",
+          "rival": "Otxenti1",
+          "resultado": "6-4 6-1",
+          "ganado": true,
+          "duracion": "1h14m"
+        },
+        {
+          "fecha": "2026-11-22",
+          "ronda": "QF",
+          "rival": "Endika",
+          "resultado": "0-6 0-6",
+          "ganado": false
+        }
+      ],
+      "fechaInicio": "2026-11-01",
+      "fechaFin": "2026-11-22"
+    },
+    {
+      "id": "ktk-j78",
+      "nombre": "Liga KTK · Jornada 78",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-09-30",
+          "ronda": "Grupo H",
+          "rival": "Damian",
+          "resultado": "6-4 7-6",
+          "ganado": true,
+          "duracion": "1h37m"
+        },
+        {
+          "fecha": "2026-10-10",
+          "ronda": "Grupo H",
+          "rival": "Pitu Morales",
+          "resultado": "7-5 2-6 7-10",
+          "ganado": false,
+          "duracion": "1h38m"
+        },
+        {
+          "fecha": "2026-10-27",
+          "ronda": "Grupo H",
+          "rival": "Yoldi",
+          "resultado": "6-4 6-4",
+          "ganado": true,
+          "duracion": "1h41m"
+        },
+        {
+          "fecha": "2026-11-14",
+          "ronda": "Grupo H",
+          "rival": "Endika",
+          "resultado": "3-6 2-6",
+          "ganado": false,
+          "duracion": "1h24m"
+        }
+      ],
+      "fechaInicio": "2026-09-30",
+      "fechaFin": "2026-11-14"
+    },
+    {
+      "id": "ktk-to-2026",
+      "nombre": "KTK Torneo 2026",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-11-08",
+          "ronda": "1R",
+          "rival": "Flo",
+          "resultado": "W.O.",
+          "ganado": true
+        }
+      ],
+      "fechaInicio": "2026-11-08",
+      "fechaFin": "2026-11-08"
+    },
+    {
+      "id": "ktk-wb-2026",
+      "nombre": "KTK Wimbledon 2026",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-07-08",
+          "ronda": "1R",
+          "rival": "Ivan",
+          "resultado": "6-1 6-3",
+          "ganado": true,
+          "duracion": "1h05m"
+        },
+        {
+          "fecha": "2026-07-16",
+          "ronda": "2R",
+          "rival": "Blanco",
+          "resultado": "6-1 6-1",
+          "ganado": true,
+          "duracion": "0h52m"
+        },
+        {
+          "fecha": "2026-08-06",
+          "ronda": "3R",
+          "rival": "Andy",
+          "resultado": "6-4 6-0",
+          "ganado": true,
+          "duracion": "1h06m"
+        },
+        {
+          "fecha": "2026-08-25",
+          "ronda": "QF",
+          "rival": "Udakorn",
+          "resultado": "6-2 6-3",
+          "ganado": true,
+          "duracion": "1h31m"
+        },
+        {
+          "fecha": "2026-09-01",
+          "ronda": "SF",
+          "rival": "Martillo",
+          "resultado": "7-5 1-6 10-5",
+          "ganado": true,
+          "duracion": "1h48m"
+        },
+        {
+          "fecha": "2026-09-26",
+          "ronda": "F",
+          "rival": "Endika",
+          "resultado": "6-4 6-2",
+          "ganado": true,
+          "duracion": "1h16m"
+        }
+      ],
+      "fechaInicio": "2026-07-08",
+      "fechaFin": "2026-09-26"
+    },
+    {
+      "id": "ktk-j77",
+      "nombre": "Liga KTK · Jornada 77",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-07-21",
+          "ronda": "Grupo 1B",
+          "rival": "Udakorn",
+          "resultado": "6-3 6-4",
+          "ganado": true,
+          "duracion": "1h27m"
+        },
+        {
+          "fecha": "2026-08-07",
+          "ronda": "Grupo 1B",
+          "rival": "Felix",
+          "resultado": "6-3 6-4",
+          "ganado": true,
+          "duracion": "1h11m"
+        },
+        {
+          "fecha": "2026-08-10",
+          "ronda": "Grupo 1B",
+          "rival": "Pasinsot",
+          "resultado": "6-2 6-0",
+          "ganado": true,
+          "duracion": "0h54m"
+        },
+        {
+          "fecha": "2026-09-10",
+          "ronda": "Grupo 1B",
+          "rival": "Mitri",
+          "resultado": "6-1 6-2",
+          "ganado": true,
+          "duracion": "1h02m"
+        }
+      ],
+      "fechaInicio": "2026-07-21",
+      "fechaFin": "2026-09-10"
+    },
+    {
+      "id": "ktk-j76",
+      "nombre": "Liga KTK · Jornada 76",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-05-04",
+          "ronda": "Grupo 1B",
+          "rival": "Boris Becker",
+          "resultado": "6-3 7-6",
+          "ganado": true,
+          "duracion": "1h35m"
+        },
+        {
+          "fecha": "2026-05-23",
+          "ronda": "Grupo 1B",
+          "rival": "Yoldi",
+          "resultado": "2-6 6-3 6-10",
+          "ganado": false,
+          "duracion": "1h35m"
+        },
+        {
+          "fecha": "2026-06-11",
+          "ronda": "Grupo 1B",
+          "rival": "Elorduy",
+          "resultado": "7-6 6-4",
+          "ganado": true,
+          "duracion": "1h48m"
+        },
+        {
+          "fecha": "2026-06-26",
+          "ronda": "Grupo 1B",
+          "rival": "Otxenti1",
+          "resultado": "6-4 7-5",
+          "ganado": true,
+          "duracion": "1h44m"
+        }
+      ],
+      "fechaInicio": "2026-05-04",
+      "fechaFin": "2026-06-26"
+    },
+    {
+      "id": "ktk-j75",
+      "nombre": "Liga KTK · Jornada 75",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-03-17",
+          "ronda": "Grupo 2B",
+          "rival": "Cllorente",
+          "resultado": "6-2 6-2",
+          "ganado": true,
+          "duracion": "1h30m"
+        },
+        {
+          "fecha": "2026-03-24",
+          "ronda": "Grupo 2B",
+          "rival": "Bengoa",
+          "resultado": "6-2 6-4",
+          "ganado": true,
+          "duracion": "1h29m"
+        },
+        {
+          "fecha": "2026-04-03",
+          "ronda": "Grupo 2B",
+          "rival": "JulenTP",
+          "resultado": "6-1 6-4",
+          "ganado": true,
+          "duracion": "1h11m"
+        },
+        {
+          "fecha": "2026-04-14",
+          "ronda": "Grupo 2B",
+          "rival": "Pitu Morales",
+          "resultado": "4-6 6-1 11-9",
+          "ganado": true
+        }
+      ],
+      "fechaInicio": "2026-03-17",
+      "fechaFin": "2026-04-14"
+    },
+    {
+      "id": "ktk-j74",
+      "nombre": "Liga KTK · Jornada 74",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-02-03",
+          "ronda": "Grupo 3G",
+          "rival": "JosuB",
+          "resultado": "6-0 3-6 10-8",
+          "ganado": true,
+          "duracion": "1h21m"
+        },
+        {
+          "fecha": "2026-02-17",
+          "ronda": "Grupo 3G",
+          "rival": "David Blanco",
+          "resultado": "6-0 7-6",
+          "ganado": true,
+          "duracion": "1h59m"
+        },
+        {
+          "fecha": "2026-02-23",
+          "ronda": "Grupo 3G",
+          "rival": "Entrepanek",
+          "resultado": "6-1 7-6",
+          "ganado": true,
+          "duracion": "1h16m"
+        },
+        {
+          "fecha": "2026-02-27",
+          "ronda": "Grupo 3G",
+          "rival": "Alcibar",
+          "resultado": "6-2 6-2",
+          "ganado": true,
+          "duracion": "0h52m"
+        }
+      ],
+      "fechaInicio": "2026-02-03",
+      "fechaFin": "2026-02-27"
+    },
+    {
+      "id": "ktk-ao-2026",
+      "nombre": "KTK Australian Open 2026",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-01-09",
+          "ronda": "1R",
+          "rival": "Uribe",
+          "resultado": "6-0 6-0",
+          "ganado": true,
+          "duracion": "0h58m"
+        },
+        {
+          "fecha": "2026-01-30",
+          "ronda": "2R",
+          "rival": "Pana",
+          "resultado": "6-1 3-6 0-10",
+          "ganado": false,
+          "duracion": "0h41m"
+        }
+      ],
+      "fechaInicio": "2026-01-09",
+      "fechaFin": "2026-01-30"
+    },
+    {
+      "id": "ktk-j73",
+      "nombre": "Liga KTK · Jornada 73",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2025-09-19",
+          "ronda": "Grupo 4D",
+          "rival": "Nancy",
+          "resultado": "6-1 6-1",
+          "ganado": true,
+          "duracion": "0h57m"
+        },
+        {
+          "fecha": "2025-09-26",
+          "ronda": "Grupo 4D",
+          "rival": "Corbeira",
+          "resultado": "6-3 6-2",
+          "ganado": true
+        },
+        {
+          "fecha": "2025-11-17",
+          "ronda": "Grupo 4D",
+          "rival": "Lazaro",
+          "resultado": "W.O.",
+          "ganado": true
+        },
+        {
+          "fecha": "2025-11-20",
+          "ronda": "Grupo 4D",
+          "rival": "UnaiE",
+          "resultado": "6-0 6-1",
+          "ganado": true,
+          "duracion": "0h48m"
+        }
+      ],
+      "fechaInicio": "2025-09-19",
+      "fechaFin": "2025-11-20"
+    },
+    {
+      "id": "ktk-mc2-2025",
+      "nombre": "KTK Masters Cup 2 2025",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2025-10-22",
+          "ronda": "1R",
+          "rival": "Damian",
+          "resultado": "2-6 4-6",
+          "ganado": false,
+          "duracion": "1h10m"
+        }
+      ],
+      "fechaInicio": "2025-10-22",
+      "fechaFin": "2025-10-22"
+    },
+    {
+      "id": "ktk-uso-2025",
+      "nombre": "KTK US Open 2025",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2025-09-25",
+          "ronda": "1R",
+          "rival": "Ochoa",
+          "resultado": "6-4 7-5",
+          "ganado": true,
+          "duracion": "1h48m"
+        },
+        {
+          "fecha": "2025-10-07",
+          "ronda": "2R",
+          "rival": "Jorge L",
+          "resultado": "1-6 1-6",
+          "ganado": false,
+          "duracion": "0h57m"
+        }
+      ],
+      "fechaInicio": "2025-09-25",
+      "fechaFin": "2025-10-07"
     }
   ]
 }
