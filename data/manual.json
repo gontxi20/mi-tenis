@@ -1,5 +1,81 @@
 {
-  "partidos": [],
-  "entrenos": [{ "id": "e1", "dia": 4, "inicio": "19:00", "fin": "21:00", "nombre": "Entreno oficial" }],
-  "entrenosFecha": ""
+  "partidos": [
+    {
+      "id": "m1796057253808",
+      "seccion": "otros",
+      "competicion": "Social",
+      "torneo": "Social BTC Otoño",
+      "fecha": "2026-11-29T14:00",
+      "ronda": "Final",
+      "rival": "Jorge Novoa",
+      "resultado": "6-2 6-2",
+      "ganado": true
+    },
+    {
+      "id": "m1796057304191",
+      "seccion": "otros",
+      "competicion": "Social",
+      "torneo": "Social BTC Otoño",
+      "fecha": "2026-11-28T16:30",
+      "ronda": "Semifinal",
+      "rival": "Jokin Ruiz de Erentzun",
+      "resultado": "6-0 6-1",
+      "ganado": true
+    },
+    {
+      "id": "m1796058005966",
+      "seccion": "otros",
+      "competicion": "Social",
+      "torneo": "Social Laukariz Navidad",
+      "fecha": "2025-12-30T17:59",
+      "ronda": "Final",
+      "rival": "Jon Artaza",
+      "resultado": "4-2 4-2",
+      "ganado": true
+    },
+    {
+      "id": "m1796058110246",
+      "seccion": "otros",
+      "competicion": "Social",
+      "torneo": "Torneo Laredo Verano",
+      "fecha": "2025-08-30T18:00",
+      "ronda": "Semifinal",
+      "rival": "Endika",
+      "resultado": "2-6 6-4 0-6",
+      "ganado": false
+    }
+  ],
+  "entrenos": [
+    {
+      "id": "e1",
+      "dia": 4,
+      "inicio": "19:00",
+      "fin": "21:00",
+      "nombre": "Entreno oficial"
+    }
+  ],
+  "entrenosFecha": "",
+  "fotos": [],
+  "recuerdos": [
+    {
+      "id": "h-Primera victoria en KTK",
+      "oculto": true
+    },
+    {
+      "id": "h-Primer partido registrado",
+      "oculto": true
+    },
+    {
+      "id": "h-Primera final",
+      "oculto": true
+    },
+    {
+      "id": "h-Primera victoria federada",
+      "oculto": true
+    },
+    {
+      "id": "h-racha",
+      "oculto": true
+    }
+  ]
 }
