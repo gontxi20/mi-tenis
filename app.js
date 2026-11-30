@@ -653,7 +653,7 @@ dlgN.addEventListener('close', async () => {
 // ---------- Fotos ----------
 const fotosDe = (clave) => fotos.filter((f) => f.clave === clave);
 const htmlFotos = (lista) => lista.length ? `<div class="fotos">${lista.map((f) =>
-  `<button class="foto" data-ver="${esc(f.id)}"><img data-ruta="${esc(f.ruta)}" alt=""></button>`).join('')}</div>` : '';
+  `<button class="foto" data-ver="${esc(f.id)}">${htmlMarco(f, 'cuadrado')}</button>`).join('')}</div>` : '';
 
 const urlsFoto = new Map();
 async function urlFoto(ruta) {
@@ -683,9 +683,30 @@ async function urlFoto(ruta) {
 }
 function pintarFotos() {
   document.querySelectorAll('img[data-ruta]:not([src])').forEach((img) => {
-    urlFoto(img.dataset.ruta).then((u) => { img.src = u; }).catch(() => { img.closest('.foto')?.classList.add('sin'); });
+    if (img.closest('.marco')) img.onload = () => encuadrar(img);
+    urlFoto(img.dataset.ruta).then((u) => { img.src = u; }).catch(() => { img.closest('.foto, .marco')?.classList.add('sin'); });
   });
 }
+
+// Encuadre de una foto dentro de un marco: z (zoom ≥1) y cx, cy (centro, 0-1 sobre la foto)
+const encuadreDe = (f) => ({ z: 1, cx: 0.5, cy: 0.5, ...(f?.encuadre || {}) });
+function encuadrar(img, enc = null) {
+  const marco = img.closest('.marco');
+  if (!marco || !img.naturalWidth) return;
+  const e = enc || { z: +marco.dataset.z || 1, cx: +(marco.dataset.cx ?? 0.5), cy: +(marco.dataset.cy ?? 0.5) };
+  const a = img.naturalHeight / img.naturalWidth;          // alto/ancho de la foto
+  const k = marco.clientHeight / marco.clientWidth || 0.75; // alto/ancho del marco
+  const ancho = e.z * Math.max(1, k / a) * 100;              // % del ancho del marco
+  const alto = (ancho * a) / k;                               // % del alto del marco
+  const lim = (v, tam) => Math.min(0, Math.max(100 - tam, v));
+  Object.assign(img.style, {
+    width: ancho + '%', height: alto + '%',
+    left: lim(50 - e.cx * ancho, ancho) + '%', top: lim(50 - e.cy * alto, alto) + '%',
+  });
+}
+window.addEventListener('resize', () => document.querySelectorAll('.marco img[src]').forEach((i) => encuadrar(i)));
+const htmlMarco = (f, clase = '') => { const e = encuadreDe(f);
+  return `<div class="marco ${clase}" data-z="${e.z}" data-cx="${e.cx}" data-cy="${e.cy}"><img data-ruta="${esc(f.ruta)}" alt=""></div>`; };
 new MutationObserver(pintarFotos).observe(document.body, { childList: true, subtree: true });
 
 // Reduce la foto (lado mayor 1600 px, JPEG) para que suba rápido y ocupe poco
@@ -726,6 +747,7 @@ async function subirFoto(clave, archivo) {
     if (cache) await cache.put(ruta, new Response(blob, { headers: { 'content-type': 'image/jpeg' } }));
     fotos.push({ id, clave, ruta });
     guardar(); render(); toast('Foto guardada ✓');
+    if (estado.vista === 'recuerdos') abrirRecorte(id);
     return id;
   } catch (e) { toast(''); alert('No se pudo subir la foto: ' + e.message); return null; }
 }
@@ -739,6 +761,45 @@ function toast(txt) {
 }
 
 // Visor a pantalla completa
+// ---------- Recortar (encuadrar) una foto ----------
+const dlgC = $('#dlg-recortar');
+let recortando = null, encC = null;
+function abrirRecorte(id) {
+  const f = fotos.find((x) => x.id === id);
+  if (!f) return;
+  recortando = f; encC = encuadreDe(f);
+  const img = dlgC.querySelector('img');
+  img.removeAttribute('src'); img.style.cssText = '';
+  img.onload = () => encuadrar(img, encC);
+  urlFoto(f.ruta).then((u) => { img.src = u; }).catch(() => {});
+  dlgC.querySelector('[name=zoom]').value = encC.z;
+  dlgC.showModal();
+}
+(() => {
+  const marco = dlgC.querySelector('.marco'), img = marco.querySelector('img');
+  let ini = null;
+  marco.addEventListener('pointerdown', (e) => { ini = { x: e.clientX, y: e.clientY, cx: encC.cx, cy: encC.cy }; marco.setPointerCapture(e.pointerId); });
+  marco.addEventListener('pointermove', (e) => {
+    if (!ini || !img.naturalWidth) return;
+    // Arrastrar mueve la foto: el centro va en sentido contrario al dedo
+    const w = img.getBoundingClientRect().width, h = img.getBoundingClientRect().height;
+    encC.cx = Math.min(1, Math.max(0, ini.cx - (e.clientX - ini.x) / w));
+    encC.cy = Math.min(1, Math.max(0, ini.cy - (e.clientY - ini.y) / h));
+    encuadrar(img, encC);
+  });
+  const fin = () => { ini = null; };
+  marco.addEventListener('pointerup', fin); marco.addEventListener('pointercancel', fin);
+  dlgC.querySelector('[name=zoom]').addEventListener('input', (e) => { encC.z = +e.target.value; encuadrar(img, encC); });
+})();
+dlgC.addEventListener('close', () => {
+  if (dlgC.returnValue === 'ok' && recortando) {
+    // El centro guardado se ajusta a lo que de verdad se ve (por si se arrastró fuera del borde)
+    fotos = fotos.map((f) => (f.id === recortando.id ? { ...f, encuadre: { ...encC } } : f));
+    guardar(); render();
+  }
+  recortando = null;
+});
+
 const dlgV = $('#dlg-foto');
 let fotoAbierta = null;
 function verFoto(id) {
@@ -750,6 +811,7 @@ function verFoto(id) {
   dlgV.showModal();
 }
 dlgV.addEventListener('close', () => {
+  if (dlgV.returnValue === 'recortar' && fotoAbierta) { const id = fotoAbierta.id; fotoAbierta = null; abrirRecorte(id); return; }
   if (dlgV.returnValue === 'quitar' && fotoAbierta && confirm('¿Quitar esta foto?')) {
     borrados.add(fotoAbierta.id); fotos = fotos.filter((f) => f.id !== fotoAbierta.id); guardar(); render();
   }
@@ -791,15 +853,26 @@ function vistaRecuerdos() {
   ].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
   let h = `<div class="cabecera"><h2 class="sec-t">Mis recuerdos</h2><button class="mini" data-accion="recuerdo">+ Añadir recuerdo</button></div>`;
   if (!items.length) h += '<div class="vacio">Aún no hay recuerdos.</div>';
-  h += '<div class="linea">' + items.map((it) => `<div class="hito">
-    <div class="punto">${it.emoji}</div>
-    <div class="card"><div class="meta">${esc(fFecha(it.fecha))}</div>
-      <h3>${esc(it.titulo)}</h3>${it.texto ? `<div class="meta">${esc(it.texto)}</div>` : ''}
-      ${htmlFotos(fotosDe(it.clave))}
-      <div class="acc-partido"><button class="mini-link" data-foto="${esc(it.clave)}">📷 Añadir foto</button>
-      <button class="mini-link" data-editar-recuerdo="${esc(it.id)}">Editar</button>
-      <button class="borrar" data-borrar-recuerdo="${esc(it.id)}">Borrar</button></div>
-    </div></div>`).join('') + '</div>';
+  h += '<div class="tl">' + items.map((it) => {
+    const fs = fotosDe(it.clave), f0 = fs[0];
+    const titulo = `<div class="tl-titulo"><span class="tl-emoji">${it.emoji}</span><span>${esc(it.titulo)}</span><span class="tl-mas">⌄</span></div>`;
+    return `<div class="tl-item">
+    <div class="tl-fecha">${esc(fFecha(it.fecha))}</div>
+    <details class="tl-card${f0 ? ' con-foto' : ''}">
+      <summary>${f0 ? `<div class="tl-foto">${htmlMarco(f0, 'apaisado')}${titulo}</div>` : titulo}</summary>
+      <div class="tl-info">
+        ${it.texto ? `<p>${esc(it.texto)}</p>` : ''}
+        ${fs.length > 1 ? htmlFotos(fs.slice(1)) : ''}
+        <div class="acc-partido">
+          <button class="mini-link" data-foto="${esc(it.clave)}">📷 Añadir foto</button>
+          ${f0 ? `<button class="mini-link" data-recortar="${esc(f0.id)}">✂️ Recortar foto</button>` : ''}
+          <button class="mini-link" data-editar-recuerdo="${esc(it.id)}">Editar</button>
+          <button class="borrar" data-borrar-recuerdo="${esc(it.id)}">Borrar</button>
+        </div>
+      </div>
+    </details>
+  </div>`;
+  }).join('') + '</div>';
   if (ocultos.length) h += `<div class="pie"><button data-accion="restaurar-hitos">Volver a mostrar ${ocultos.length} recuerdo${ocultos.length > 1 ? 's' : ''} automático${ocultos.length > 1 ? 's' : ''} borrado${ocultos.length > 1 ? 's' : ''}</button></div>`;
   return h;
 }
@@ -853,6 +926,7 @@ document.addEventListener('click', async (e) => {
   else if (b.dataset.ver) verFoto(b.dataset.ver);
   else if (b.dataset.accion === 'recuerdo') abrirRecuerdo();
   else if (b.dataset.editarRecuerdo) abrirRecuerdo(b.dataset.editarRecuerdo);
+  else if (b.dataset.recortar) abrirRecorte(b.dataset.recortar);
   else if (b.dataset.aRecuerdo) {
     const p = [...partidosDe('federado'), ...partidosDe('otros')].find((x) => x.clave === b.dataset.aRecuerdo);
     if (p) abrirRecuerdo(null, { clave: p.clave, emoji: p.ganado ? '✅' : '🎾', fecha: p.fecha, titulo: `${p.ganado ? 'Victoria' : 'Partido'} contra ${p.rival}`,

@@ -231,3 +231,38 @@ dialog.visor img { width: 100%; max-height: 75vh; object-fit: contain; display: 
 #dlg-editar [data-para][hidden] { display: none; }
 .acc-torneo { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
 .acciones { flex-wrap: wrap; }
+
+/* Marco con encuadre */
+.marco { position: relative; overflow: hidden; background: var(--line); width: 100%; }
+.marco img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; max-width: none; }
+.marco.apaisado { aspect-ratio: 4 / 3; }
+.marco.cuadrado { aspect-ratio: 1; height: 100%; }
+.marco.sin img { display: none; }
+.marco.sin::after { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; }
+.marco.recorte { border-radius: 12px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.marco.recorte img { pointer-events: none; }
+dialog input[type=range] { padding: 0; }
+
+/* Línea temporal de recuerdos */
+.tl { position: relative; padding: 4px 0 8px; }
+.tl::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px;
+  background: linear-gradient(var(--brand), var(--ball)); border-radius: 2px; opacity: .55; }
+.tl-item { position: relative; padding-top: 10px; }
+.tl-fecha { position: relative; z-index: 1; width: max-content; margin: 0 auto 10px; padding: 4px 12px; border-radius: 99px;
+  background: var(--bg); border: 2px solid var(--brand); color: var(--brand); font-size: 13px; font-weight: 700; }
+.tl-card { position: relative; z-index: 1; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0,0,0,.08); margin-bottom: 8px; }
+.tl-card > summary { list-style: none; cursor: pointer; }
+.tl-card > summary::-webkit-details-marker { display: none; }
+.tl-foto { position: relative; }
+.tl-titulo { display: flex; align-items: center; gap: 10px; padding: 14px 16px; font-weight: 700; font-size: 17px; line-height: 1.25; }
+.tl-titulo > span:nth-child(2) { flex: 1; }
+.tl-emoji { font-size: 22px; }
+.tl-mas { color: var(--muted); font-size: 20px; transition: transform .15s; }
+.tl-card[open] .tl-mas { transform: rotate(180deg); }
+.con-foto .tl-titulo { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; padding: 40px 16px 14px;
+  background: linear-gradient(transparent, rgba(0,0,0,.72)); text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.con-foto .tl-mas { color: #fff; }
+.tl-info { padding: 4px 16px 14px; }
+.tl-info p { margin: 8px 0; color: var(--muted); }
+.tl-card:not(.con-foto) .tl-info { padding-top: 0; }

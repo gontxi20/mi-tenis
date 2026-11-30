@@ -116,6 +116,7 @@
       <img alt="Foto">
       <div class="acciones">
         <button value="quitar" class="sec">Quitar foto</button>
+        <button value="recortar" class="sec">✂️ Recortar</button>
         <button value="cerrar" class="pri">Cerrar</button>
       </div>
     </form>
@@ -143,6 +144,19 @@
       <div class="meta">Tus cambios se guardan aparte: la revisión diaria no los pisa.</div>
       <div class="acciones">
         <button value="restaurar" id="restaurar" formnovalidate class="sec">Deshacer cambios</button>
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-recortar">
+    <form method="dialog">
+      <h2>Recortar foto</h2>
+      <div class="meta">Arrastra la foto para encuadrarla y acerca con la barra.</div>
+      <div class="marco apaisado recorte"><img alt=""></div>
+      <label>Zoom <input name="zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+      <div class="acciones">
         <button value="cancel" formnovalidate class="sec">Cancelar</button>
         <button value="ok" class="pri">Guardar</button>
       </div>
