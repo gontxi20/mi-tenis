@@ -157,7 +157,16 @@ async function main() {
   } else {
     const id = process.env.RFET_ID_JUGADOR;
     if (!id) throw new Error('Falta RFET_ID_JUGADOR');
-    const meses = await listaRankings();
+    let meses;
+    try {
+      meses = await listaRankings();
+    } catch (e) {
+      // Sin la lista pública, se usa el último ranking conocido para refrescar al menos la ficha
+      console.log(`::warning title=RFET lista de rankings::${e.cause?.code || e.message}`);
+      const ult = ranking.at(-1);
+      if (!ult?.idRanking) throw e;
+      meses = new Map([[ult.fecha, { id: ult.idRanking }]]);
+    }
     const fechas = [...meses.keys()].sort();
     const ultima = fechas.at(-1);
     for (const fecha of fechas) {
