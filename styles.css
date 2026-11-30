@@ -266,3 +266,38 @@ dialog input[type=range] { padding: 0; }
 .tl-info { padding: 4px 16px 14px; }
 .tl-info p { margin: 8px 0; color: var(--muted); }
 .tl-card:not(.con-foto) .tl-info { padding-top: 0; }
+
+/* Inicio de sesión */
+#login { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; place-items: center; padding: 24px; }
+#login[hidden] { display: none; }
+#login .caja { width: min(100%, 360px); display: grid; gap: 14px; text-align: center; }
+#login h2 { margin: 0 0 6px; font-size: 26px; }
+.login-ico { width: 84px; height: 84px; border-radius: 20px; margin: 0 auto; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+.login-u { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--card); font-size: 20px; font-weight: 700; text-align: left; }
+.login-u span { font-size: 28px; }
+#form-login { display: grid; gap: 10px; text-align: left; }
+#form-login input { font: inherit; font-size: 17px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+#form-login .pri { border: 0; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 17px; }
+.login-error { color: var(--loss); font-weight: 600; font-size: 14px; }
+#login .atras { justify-self: start; }
+.top-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.top-fila h1 { margin-bottom: 8px; }
+
+/* Lucía: solo mirar */
+body.lectura .fab, body.lectura [data-borrar], body.lectura [data-editar-torneo], body.lectura [data-editar-partido],
+body.lectura [data-foto], body.lectura [data-a-recuerdo], body.lectura [data-torneo-recuerdo], body.lectura [data-accion=entrenos],
+body.lectura [data-accion=recuerdo], body.lectura [data-editar-recuerdo], body.lectura [data-borrar-recuerdo], body.lectura [data-recortar],
+body.lectura [data-accion=restaurar-hitos], body.lectura .pie, body.lectura #dlg-foto [value=quitar], body.lectura #dlg-foto [value=recortar] { display: none !important; }
+
+/* Puntos a defender */
+.defender .sum-t { font-size: 17px; }
+.def-mes { padding: 8px 0; border-top: 1px solid var(--line); }
+.def-mes:first-of-type { border-top: 0; }
+.def-cab { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+.def-pts { color: var(--loss); font-variant-numeric: tabular-nums; }
+.def-fila { display: flex; gap: 10px; font-size: 14px; padding: 3px 0; }
+.def-dia { width: 52px; flex: none; color: var(--muted); }
+.def-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.def-p { font-weight: 700; font-variant-numeric: tabular-nums; }
+.def-resto { margin-top: 2px; font-size: 12px; }

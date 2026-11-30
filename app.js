@@ -243,11 +243,46 @@ function htmlItem(it) {
 }
 
 // ---------- Vistas ----------
+// ---------- Puntos a defender (RFET) ----------
+// El ranking RFET suma los puntos de los últimos 12 meses: lo que sumaste en un torneo
+// deja de contar un año después de que terminara, salvo que lo vuelvas a sumar.
+function puntosADefender() {
+  const hoyIso = isoLocal(hoy());
+  const unAno = (iso) => { const d = new Date(iso.length === 7 ? iso + '-28T12:00' : iso.slice(0, 10) + 'T12:00'); d.setFullYear(d.getFullYear() + 1); return isoLocal(d); };
+  return torneosDe('federado')
+    .filter((t) => t.puntosGanados > 0 && t.fechaFin)
+    .map((t) => ({ t, puntos: +t.puntosGanados, caen: unAno(t.fechaFin) }))
+    .filter((x) => x.caen >= hoyIso)
+    .sort((a, b) => a.caen.localeCompare(b.caen));
+}
+function htmlDefender() {
+  const lista = puntosADefender();
+  if (!lista.length) return '';
+  const total = lista.reduce((s, x) => s + x.puntos, 0);
+  const actual = (estado.datos.federado?.ranking || []).at(-1)?.puntos;
+  const num = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+  const porMes = new Map();
+  for (const x of lista) { const m = x.caen.slice(0, 7); if (!porMes.has(m)) porMes.set(m, []); porMes.get(m).push(x); }
+  let quedan = actual ?? total;
+  const meses = [...porMes].map(([m, xs]) => {
+    const sum = xs.reduce((s, x) => s + x.puntos, 0);
+    quedan -= sum;
+    const nombreMes = new Date(m + '-15').toLocaleString('es-ES', { month: 'long', year: 'numeric' });
+    return `<div class="def-mes"><div class="def-cab"><span>${esc(nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1))}</span><span class="def-pts">−${num(sum)}</span></div>
+      ${xs.map((x) => `<div class="def-fila"><span class="def-dia">${esc(fCorta(x.caen))}</span><span class="def-t">${esc(x.t.nombre)}</span><span class="def-p">${num(x.puntos)}</span></div>`).join('')}
+      ${actual != null ? `<div class="meta def-resto">Si no sumas nada nuevo: ${num(Math.max(0, quedan))} pts</div>` : ''}</div>`;
+  }).join('');
+  return `<details class="card plegable defender"><summary><div class="sum-main"><div class="sum-t">🛡️ Puntos a defender</div>
+    <div class="meta">${num(total)} pts en los próximos 12 meses${lista[0] ? ` · próximos: ${num(lista[0].puntos)} el ${esc(fCorta(lista[0].caen))}` : ''}</div></div></summary>
+    <div class="det"><div class="meta" style="margin-bottom:8px">Como en la ATP: los puntos de cada torneo cuentan 12 meses. Esta es la fecha aproximada en la que caen si no los vuelves a sumar.</div>${meses}</div></details>`;
+}
+
 function vistaProximos() {
   const ts = [...torneosDe('federado'), ...torneosDe('otros')].filter((t) => t.esProximo);
   const items = [...ts.map(itemTorneo), ...sesionesEntreno()]
     .sort((a, b) => a.dia.localeCompare(b.dia) || (a.hora || '99').localeCompare(b.hora || '99'));
-  let h = `<div class="cabecera"><h2 class="sec-t">Agenda</h2><button class="mini" data-accion="entrenos">Editar entrenos</button></div>`;
+  let h = htmlDefender();
+  h += `<div class="cabecera"><h2 class="sec-t">Agenda</h2><button class="mini" data-accion="entrenos">Editar entrenos</button></div>`;
   if (!items.length) return h + `<div class="vacio">No tienes nada próximo.</div>`;
   const porDia = new Map();
   for (const it of items) { if (!porDia.has(it.dia)) porDia.set(it.dia, []); porDia.get(it.dia).push(it); }
@@ -575,6 +610,7 @@ function mezclar(nube) {
   fotos = mezclarLista(nube.fotos, fotos);
   recuerdos = mezclarLista(nube.recuerdos, recuerdos);
   correcciones = mezclarLista(nube.correcciones, correcciones);
+  if (nube.acceso?.hash && !acceso.hash) { acceso = nube.acceso; escribirLS(ACCESO_KEY, acceso); }
   if (Array.isArray(nube.entrenos) && (nube.entrenosFecha || '') > (entrenosFecha || '')) {
     entrenos = nube.entrenos; entrenosFecha = nube.entrenosFecha;
   }
@@ -594,6 +630,7 @@ async function leerNube() {
 
 let subida = Promise.resolve();
 function guardar() {
+  if (esLectura()) return; // Lucía solo mira
   guardarLocal();
   if (!token()) return;
   estadoNube = 'subiendo'; pintarNube();
@@ -602,7 +639,7 @@ function guardar() {
       const { sha, datos } = await leerNube();
       mezclar(datos);
       const limpia = (l) => l.map(({ subido, ...m }) => m);
-      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos), correcciones: limpia(correcciones) };
+      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos), correcciones: limpia(correcciones), ...(acceso.hash ? { acceso } : {}) };
       const r = await api(RUTA_NUBE, {
         method: 'PUT', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: 'Datos a mano desde la app', content: b64(JSON.stringify(contenido, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
@@ -1015,11 +1052,87 @@ document.addEventListener('click', (e) => {
   else if (b?.dataset.editarPartido) abrirEditor('partido', b.dataset.editarPartido);
 });
 
+// ---------- Inicio de sesión ----------
+// Gonzalo (con contraseña) edita; Lucía entra sin contraseña y solo mira.
+// Ojo: la web y los datos son públicos; esto separa quién edita, no protege los datos.
+const SESION_KEY = 'mitenis.sesion', ACCESO_KEY = 'mitenis.acceso.v1';
+let sesion = (() => { try { return localStorage.getItem(SESION_KEY) || ''; } catch { return ''; } })();
+let acceso = leerLS(ACCESO_KEY, {});
+function esLectura() { return sesion === 'lucia'; }
+
+async function hashClave(clave, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, k, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function aplicarSesion() {
+  document.body.classList.toggle('lectura', esLectura());
+  const u = $('#usuario');
+  if (u) u.innerHTML = sesion ? `<button class="mini" data-accion="salir">${sesion === 'lucia' ? '👀 Lucía' : '🎾 Gonzalo'} · Salir</button>` : '';
+  $('#login').hidden = !!sesion;
+}
+
+function pintarLogin(paso = 'elegir', error = '') {
+  const L = $('#login .caja');
+  if (paso === 'elegir') {
+    L.innerHTML = `<img src="icons/icon-192.png" alt="" class="login-ico"><h2>¿Quién eres?</h2>
+      <button class="login-u" data-login="gonzalo"><span>🎾</span>Gonzalo</button>
+      <button class="login-u" data-login="lucia"><span>👀</span>Lucía</button>`;
+    return;
+  }
+  const nueva = !acceso.hash;
+  L.innerHTML = `<button class="atras" data-login-atras>‹ Volver</button><h2>Hola, Gonzalo</h2>
+    <form id="form-login">
+      <div class="meta">${nueva ? 'Es la primera vez: elige tu contraseña.' : 'Escribe tu contraseña.'}</div>
+      <input name="clave" type="password" autocomplete="${nueva ? 'new-password' : 'current-password'}" placeholder="Contraseña" required minlength="4">
+      ${nueva ? '<input name="clave2" type="password" autocomplete="new-password" placeholder="Repite la contraseña" required>' : ''}
+      ${error ? `<div class="login-error">${esc(error)}</div>` : ''}
+      <button class="pri">Entrar</button>
+    </form>`;
+  L.querySelector('[name=clave]').focus();
+}
+
+function entrar(quien) {
+  sesion = quien;
+  try { localStorage.setItem(SESION_KEY, quien); } catch {}
+  aplicarSesion(); render();
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.login === 'lucia') entrar('lucia');
+  else if (b.dataset.login === 'gonzalo') pintarLogin('clave');
+  else if ('loginAtras' in b.dataset) pintarLogin();
+  else if (b.dataset.accion === 'salir') {
+    sesion = ''; try { localStorage.removeItem(SESION_KEY); } catch {}
+    pintarLogin(); aplicarSesion();
+  }
+});
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'form-login') return;
+  e.preventDefault();
+  const f = e.target, clave = f.clave.value;
+  if (!acceso.hash) {
+    if (clave !== f.clave2.value) return pintarLogin('clave', 'Las contraseñas no coinciden.');
+    const salt = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    acceso = { salt, hash: await hashClave(clave, salt) };
+    escribirLS(ACCESO_KEY, acceso);
+    entrar('gonzalo'); guardar();
+    return;
+  }
+  if (await hashClave(clave, acceso.salt) !== acceso.hash) return pintarLogin('clave', 'Contraseña incorrecta.');
+  entrar('gonzalo');
+});
+
 // ---------- Arranque ----------
 async function cargar() {
   const get = (n) => fetch(`data/${n}.json`, { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({ torneos: [], ranking: [] }));
   [estado.datos.federado, estado.datos.otros] = await Promise.all([get('federado'), get('otros')]);
   try { mezclar((await leerNube()).datos); guardarLocal(); } catch { /* sin conexión: se usa lo del móvil */ }
+  if (!sesion) pintarLogin();
+  aplicarSesion();
   render();
 }
 cargar();
