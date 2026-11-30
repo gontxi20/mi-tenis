@@ -28,9 +28,14 @@
   <rect x="146" y="249" width="220" height="8" rx="2" fill="#fbf3ea"/>
   <circle cx="146" cy="253" r="6" fill="#3a3a3a"/>
   <circle cx="366" cy="253" r="6" fill="#3a3a3a"/>
-  <!-- Bola -->
-  <circle cx="300" cy="190" r="15" fill="#e3f24a"/>
-  <path d="M288 181 q12 9 0 19 M312 181 q-12 9 0 19" fill="none" stroke="#fbf3ea" stroke-width="2.5" transform="rotate(25 300 190)"/>
-  <!-- Iniciales -->
-  <text x="468" y="478" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="22" letter-spacing="1.5" fill="#fbf3ea" opacity="0.85">GL</text>
+  <!-- Bola en movimiento (lado izquierdo, hacia la red) -->
+  <g stroke="#f4f8c8" stroke-linecap="round" fill="none">
+    <line x1="238" y1="412" x2="212" y2="350" stroke-width="5" opacity="0.35"/>
+    <line x1="222" y1="418" x2="200" y2="365" stroke-width="4" opacity="0.25"/>
+    <line x1="252" y1="400" x2="226" y2="340" stroke-width="3" opacity="0.25"/>
+  </g>
+  <circle cx="212" cy="358" r="13" fill="#e3f24a" opacity="0.25"/>
+  <circle cx="206" cy="342" r="14" fill="#e3f24a" opacity="0.45"/>
+  <circle cx="200" cy="324" r="16" fill="#e3f24a"/>
+  <path d="M188 316 q12 8 0 17 M212 316 q-12 8 0 17" fill="none" stroke="#fbf3ea" stroke-width="2.5" transform="rotate(-20 200 324)"/>
 </svg>
