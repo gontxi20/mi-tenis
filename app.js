@@ -501,4 +501,16 @@ async function cargar() {
 }
 cargar();
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Actualizaciones: al abrir o volver a la app busca versión nueva y, si la hay, recarga sola
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const buscar = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { buscar(); cargar(); } });
+  }).catch(() => {});
+  let recargando = false;
+  const habiaControlador = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControlador || recargando) return;
+    recargando = true; location.reload();
+  });
+}
