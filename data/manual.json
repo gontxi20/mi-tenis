@@ -94,7 +94,12 @@
     {
       "id": "f1796059045803",
       "clave": "T:rfet-2026-05-09-vii-copa-masculina-ines-de-pablo-llorens",
-      "ruta": "fotos/2026/f1796059045803.jpg"
+      "ruta": "fotos/2026/f1796059045803.jpg",
+      "encuadre": {
+        "z": 1.24,
+        "cx": 0.4873990943099035,
+        "cy": 0.584426068123647
+      }
     },
     {
       "id": "f1796059109786",
