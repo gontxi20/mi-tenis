@@ -202,5 +202,9 @@
       "id": "P:rfet-2025-12-29-torneo-de-reyes-rookie|2025-12-29|F|Alfonso Vegara Gorroño",
       "fecha": "2026-01-05"
     }
-  ]
+  ],
+  "acceso": {
+    "salt": "1342479250-427838806-2177281968-591625800",
+    "hash": "3480dac100af9a1175e30b084c38a260381d6d4ce6a83b3f2cf4d54ff3250bf7"
+  }
 }
