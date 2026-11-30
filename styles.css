@@ -144,7 +144,7 @@ button.kpi.pulsable { text-align: left; font: inherit; color: inherit; cursor: p
 button.kpi.pulsable .l { color: var(--brand); font-weight: 600; }
 .atras { border: 0; background: none; color: var(--brand); padding: 0 0 4px; font-weight: 600; font-size: 16px; }
 
-.card a { color: var(--brand); font-weight: 600; text-decoration: none; }
+.card a, .ag-item a { color: var(--brand); font-weight: 600; text-decoration: none; }
 
 /* Tipos de torneo federado */
 :root { --REG: #8a958f; --CAMP: #0aa5b8; --IBP: #3f9d4b; --ITF: #2f6fd6; --CHG: #e07a1f; --ATP: #8a4fd0; }
@@ -156,5 +156,50 @@ button.kpi.pulsable .l { color: var(--brand); font-weight: 600; }
 .tt-ITF { background: var(--ITF); } .tt-CHG { background: var(--CHG); } .tt-ATP { background: var(--ATP); }
 .leyenda { display: flex; flex-wrap: wrap; margin: 0 0 6px; }
 .leyenda .tt { font-size: 11px; font-weight: 600; }
-.aviso { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #fff4d6; color: #7a5200; font-size: 0.85rem; font-weight: 600; }
-@media (prefers-color-scheme: dark) { .aviso { background: #3a2f12; color: #ffd98a; } }
+.aviso-cuadro { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: #fff4d6; color: #7a5200; font-size: 14px; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .aviso-cuadro { background: #3a2f12; color: #ffd98a; } }
+.cuadro-ok { color: #a86b00; font-weight: 600; font-size: 13px; }
+
+/* Plegables */
+details.plegable > summary, details.anio > summary, details.leyenda-d > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details.plegable > summary { display: flex; align-items: center; gap: 10px; }
+details.plegable > summary::after { content: '›'; color: var(--muted); font-size: 22px; line-height: 1; transition: transform .15s; margin-left: auto; }
+details.plegable[open] > summary::after { transform: rotate(90deg); }
+.sum-main { flex: 1; min-width: 0; }
+.sum-t { font-weight: 600; }
+.sum-main .meta .tt, .sum-main .meta .badge { font-size: 11px; padding: 1px 7px; margin: 0 6px 0 0; vertical-align: 1px; }
+.sum-r { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.sum-r.oro { color: #a86b00; }
+.det { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.det .partido:first-of-type { border-top: 0; }
+.card.plegable { padding: 12px 14px; }
+
+details.anio > summary { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin: 16px 4px 8px; }
+details.anio > summary .meta { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+details.anio > summary::before { content: '▸ '; }
+details.anio[open] > summary::before { content: '▾ '; }
+details.leyenda-d { margin: 14px 4px; font-size: 13px; color: var(--muted); }
+details.leyenda-d .leyenda { margin-top: 8px; }
+
+/* Agenda */
+.cabecera { display: flex; align-items: center; justify-content: space-between; margin: 4px 4px 4px 0; }
+.cabecera .sec-t { margin: 0 4px; }
+.mini { border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 5px 12px; font-size: 13px; color: var(--brand); font-weight: 600; }
+.ag-dia { font-size: 14px; font-weight: 700; margin: 16px 4px 6px; }
+.ag-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: center; }
+details.ag-item { display: block; }
+.ag-item .hora { width: 44px; flex: none; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
+.ag-item.entreno { border-left: 5px solid var(--ball); }
+.ag-item.tc { border-left: 5px solid var(--tcol); }
+.ag-item .det { margin-left: 56px; }
+.revision { color: var(--muted); font-size: 12px; text-align: center; margin: 18px 0 0; }
+
+/* Editor de entrenos */
+#lista-entrenos { display: grid; gap: 10px; }
+.ent-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.ent-fila select, .ent-fila input[name=nombre] { grid-column: 1 / -1; }
+.ent-fila .borrar { grid-column: 1 / -1; justify-self: end; }
+.ent-fila input, .ent-fila select { min-width: 0; }
+dialog .mini { justify-self: start; }
+.ag-item .ico-t { font-size: 20px; padding-left: 6px; }

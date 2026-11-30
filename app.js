@@ -20,6 +20,12 @@ Object.assign(estado, leerLS(UI_KEY, {}));
 // Partidos añadidos a mano: [{id, seccion, competicion, torneo, fecha, ronda, rival, resultado, ganado}]
 let manuales = leerLS(MANUAL_KEY, []);
 
+// Entrenos semanales: [{id, dia (0=domingo…6=sábado), inicio 'HH:MM', fin 'HH:MM', nombre}]
+const ENTRENOS_KEY = 'mitenis.entrenos.v1';
+let entrenos = leerLS(ENTRENOS_KEY, [{ id: 'e1', dia: 4, inicio: '19:00', fin: '21:00', nombre: 'Entreno oficial' }]);
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const SEMANAS_ENTRENOS = 3; // cuántas semanas de entrenos se ven en Próximos
+
 // ---------- Utilidades ----------
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,6 +39,15 @@ const fFecha = (iso, conHora = false) => {
   return d.toLocaleString('es-ES', opts);
 };
 const jugado = (p) => !!p.resultado;
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fDia = (iso) => {
+  const h = isoLocal(hoy()), m = isoLocal(new Date(Date.now() + 864e5));
+  if (iso === h) return 'Hoy';
+  if (iso === m) return 'Mañana';
+  const t = new Date(iso + 'T12:00').toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+const fCorta = (iso) => iso ? new Date(iso.length === 10 ? iso + 'T12:00' : iso).toLocaleString('es-ES', { day: 'numeric', month: 'short' }) : '';
 
 function torneosDe(seccion) {
   const base = (estado.datos[seccion]?.torneos || []).filter((t) => !t.oculto).map((t) => ({ ...t, partidos: [...(t.partidos || [])] }));
@@ -94,57 +109,131 @@ function htmlPartido(p, mostrarTorneo = false) {
   </div>`;
 }
 
-function htmlTorneo(t) {
-  const fed = !t.competicion && !t.manual || t.competicion === 'Federado';
-  const tipo = fed ? tipoTorneo(t) : null;
-  const etiqueta = fed ? null : t.competicion || t.categoria;
-  const lugar = [t.sede, fFecha(t.fechaInicio) + (t.fechaFin && t.fechaFin !== t.fechaInicio ? ' – ' + fFecha(t.fechaFin) : '')].filter(Boolean).join(' · ');
+const esFederado = (t) => !t.competicion && !t.manual || t.competicion === 'Federado';
+
+function chipTorneo(t) {
+  if (esFederado(t)) { const k = tipoTorneo(t); return `<span class="tt tt-${k}">${TIPOS[k]}</span>`; }
+  const e = t.competicion || t.categoria;
+  return e ? `<span class="badge">${esc(e)}</span>` : '';
+}
+
+function fechasTorneo(t) {
+  return fFecha(t.fechaInicio) + (t.fechaFin && t.fechaFin !== t.fechaInicio ? ' – ' + fFecha(t.fechaFin) : '');
+}
+
+// Resumen de una línea: cómo le fue en el torneo
+function resumenTorneo(t) {
+  if (esCampeon(t)) return '🏆 Campeón';
+  if (esFinalista(t)) return 'Finalista';
+  const ps = t.partidos.filter(jugado);
+  if (!ps.length) return '';
+  const v = ps.filter((p) => p.ganado).length;
+  return `${v}V · ${ps.length - v}D`;
+}
+
+// Contenido que se ve al abrir un torneo
+function detalleTorneo(t) {
   const puntos = t.puntosGanados ? `<span class="badge">+${String(t.puntosGanados).replace('.', ',')} pts</span>` : '';
-  const campeon = esCampeon(t) ? `<span class="badge oro">🏆 Campeón</span>` : '';
-  return `<div class="card${tipo ? ' tc tc-' + tipo : ''}">
-    <div>${tipo ? `<span class="tt tt-${tipo}">${TIPOS[tipo]}</span>` : ''}${campeon}${etiqueta ? `<span class="badge">${esc(etiqueta)}</span>` : ''}${puntos}</div>
-    <h3>${esc(t.nombre)}</h3>
-    <div class="meta">${esc(lugar)}</div>
+  return `<div class="det">
+    <div class="meta">${esc([t.sede, fechasTorneo(t)].filter(Boolean).join(' · '))} ${puntos}</div>
     ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
-    ${t.cuadroPublicado && t.esProximo ? `<div class="aviso">📋 Cuadro publicado el ${esc(fFecha(t.cuadroPublicado))}: mira tu día y hora</div>` : ''}
+    ${t.cuadroPublicado && t.esProximo ? `<div class="aviso-cuadro">📋 Cuadro publicado el ${esc(fFecha(t.cuadroPublicado))}: mira tu día y hora</div>` : ''}
     ${t.enlace ? `<div class="meta"><a href="${esc(t.enlace)}" target="_blank" rel="noopener">Ver cuadro y orden de juego ›</a></div>` : ''}
-    ${t.partidos.length ? `<div style="margin-top:8px">${t.partidos.map((p) => htmlPartido(p)).join('')}</div>` : '<div class="meta" style="margin-top:8px">Sin partidos todavía</div>'}
+    ${t.partidos.length ? t.partidos.map((p) => htmlPartido(p)).join('') : '<div class="meta">Sin partidos todavía</div>'}
   </div>`;
 }
 
-function avisoDatos(seccion) {
-  const d = estado.datos[seccion];
-  if (!d) return '';
-  const partes = [];
-  if (d._nota) partes.push(esc(d._nota));
-  if (d.actualizado) partes.push('Última revisión: ' + fFecha(d.actualizado, true));
-  return partes.length ? `<div class="aviso">${partes.join('<br>')}</div>` : '';
+// Torneo plegado (Histórico, Stats): una línea, y al pulsar se despliega
+function htmlTorneo(t) {
+  const tipo = esFederado(t) ? tipoTorneo(t) : null;
+  const res = resumenTorneo(t);
+  return `<details class="card plegable${tipo ? ' tc tc-' + tipo : ''}">
+    <summary><div class="sum-main"><div class="sum-t">${esc(t.nombre)}</div>
+      <div class="meta">${chipTorneo(t)}${esc(fechasTorneo(t))}</div></div>
+      ${res ? `<span class="sum-r${esCampeon(t) ? ' oro' : ''}">${esc(res)}</span>` : ''}</summary>
+    ${detalleTorneo(t)}
+  </details>`;
+}
+
+function avisoDatos(...secciones) {
+  const partes = secciones.map((s) => {
+    const d = estado.datos[s];
+    return d?.actualizado ? `${s === 'federado' ? 'RFET' : 'KTK'}: ${fFecha(d.actualizado, true)}` : null;
+  }).filter(Boolean);
+  return partes.length ? `<div class="revision">Última revisión · ${partes.join(' · ')}</div>` : '';
+}
+
+// ---------- Agenda (Próximos) ----------
+function sesionesEntreno() {
+  const r = [], h = hoy(), ahora = h.toTimeString().slice(0, 5);
+  for (let i = 0; i < SEMANAS_ENTRENOS * 7; i++) {
+    const d = new Date(h.getFullYear(), h.getMonth(), h.getDate() + i);
+    for (const e of entrenos) {
+      if (+e.dia !== d.getDay()) continue;
+      if (i === 0 && e.fin && ahora > e.fin) continue; // el de hoy ya terminó
+      r.push({ dia: isoLocal(d), hora: e.inicio || '', tipo: 'entreno', e });
+    }
+  }
+  return r;
+}
+
+function itemTorneo(t) {
+  const hoyIso = isoLocal(hoy());
+  const pend = t.partidos.filter((p) => !jugado(p));
+  const sig = pend.filter((p) => p.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha))[0]
+    || pend.find((p) => p.fechaLimite) || pend[0];
+  let dia = '', hora = '';
+  if (sig?.fecha) { dia = sig.fecha.slice(0, 10); hora = sig.fecha.length > 10 ? sig.fecha.slice(11, 16) : ''; }
+  else if (sig?.fechaLimite) dia = sig.fechaLimite;
+  else dia = t.fechaInicio && t.fechaInicio.length === 10 ? t.fechaInicio : hoyIso;
+  if (dia < hoyIso) { dia = hoyIso; hora = ''; }
+  return { dia, hora, tipo: 'torneo', t, sig };
+}
+
+function htmlItem(it) {
+  if (it.tipo === 'entreno') {
+    return `<div class="ag-item entreno"><span class="hora">${esc(it.hora)}</span>
+      <div class="sum-main"><div class="sum-t">🎾 ${esc(it.e.nombre || 'Entreno')}</div>
+      <div class="meta">${esc([it.e.inicio, it.e.fin].filter(Boolean).join('–'))}</div></div></div>`;
+  }
+  const t = it.t, p = it.sig;
+  const tipo = esFederado(t) ? tipoTorneo(t) : null;
+  const linea = p
+    ? [p.ronda, p.rival ? 'vs ' + p.rival : null, !p.fecha && p.fechaLimite ? 'antes del ' + fCorta(p.fechaLimite) : null].filter(Boolean).join(' · ')
+    : fechasTorneo(t);
+  return `<details class="ag-item plegable${tipo ? ' tc tc-' + tipo : ''}">
+    <summary><span class="hora">${it.hora ? esc(it.hora) : '<span class="ico-t">🏆</span>'}</span>
+      <div class="sum-main"><div class="sum-t">${esc(t.nombre)}</div>
+      <div class="meta">${chipTorneo(t)}${esc(linea)}</div>
+      ${t.cuadroPublicado ? '<div class="meta cuadro-ok">📋 Cuadro publicado</div>' : ''}</div></summary>
+    ${detalleTorneo(t)}
+  </details>`;
 }
 
 // ---------- Vistas ----------
 function vistaProximos() {
-  const ts = torneosDe(estado.seccion).filter((t) => t.esProximo)
-    .sort((a, b) => (a.fechaInicio || '').localeCompare(b.fechaInicio || ''));
-  const siguientes = partidosDe(estado.seccion).filter((p) => !jugado(p)).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  let h = avisoDatos(estado.seccion);
-  if (siguientes.length) {
-    h += `<h2 class="sec-t">Siguiente partido</h2><div class="card">${htmlPartido(siguientes[0], true)}</div>`;
-  }
-  h += `<h2 class="sec-t">Torneos en curso y próximos</h2>`;
-  if (estado.seccion === 'federado' && ts.length) h += leyendaTipos();
-  h += ts.length ? ts.map(htmlTorneo).join('') : `<div class="vacio">No hay torneos próximos.</div>`;
-  return h;
+  const ts = [...torneosDe('federado'), ...torneosDe('otros')].filter((t) => t.esProximo);
+  const items = [...ts.map(itemTorneo), ...sesionesEntreno()]
+    .sort((a, b) => a.dia.localeCompare(b.dia) || (a.hora || '99').localeCompare(b.hora || '99'));
+  let h = `<div class="cabecera"><h2 class="sec-t">Agenda</h2><button class="mini" data-accion="entrenos">Editar entrenos</button></div>`;
+  if (!items.length) return h + `<div class="vacio">No tienes nada próximo.</div>`;
+  const porDia = new Map();
+  for (const it of items) { if (!porDia.has(it.dia)) porDia.set(it.dia, []); porDia.get(it.dia).push(it); }
+  for (const [dia, lista] of porDia) h += `<div class="ag-dia">${esc(fDia(dia))}</div>` + lista.map(htmlItem).join('');
+  if (ts.some(esFederado)) h += `<details class="leyenda-d"><summary>Colores de los torneos</summary>${leyendaTipos()}</details>`;
+  return h + avisoDatos('federado', 'otros');
 }
 
 function vistaHistorico() {
   const ts = torneosDe(estado.seccion).filter((t) => !t.esProximo)
     .sort((a, b) => (b.fechaInicio || '').localeCompare(a.fechaInicio || ''));
   if (!ts.length) return `<div class="vacio">Aún no hay torneos terminados.</div>`;
-  const ley = estado.seccion === 'federado' ? leyendaTipos() : '';
+  const ley = estado.seccion === 'federado' ? `<details class="leyenda-d"><summary>Colores de los torneos</summary>${leyendaTipos()}</details>` : '';
   const porAnio = {};
   for (const t of ts) (porAnio[(t.fechaInicio || '????').slice(0, 4)] ||= []).push(t);
-  return ley + Object.keys(porAnio).sort().reverse()
-    .map((a) => `<h2 class="sec-t">${a}</h2>` + porAnio[a].map(htmlTorneo).join('')).join('');
+  return Object.keys(porAnio).sort().reverse()
+    .map((a, i) => `<details class="anio"${i === 0 ? ' open' : ''}><summary>${a} <span class="meta">${porAnio[a].length} torneos</span></summary>`
+      + porAnio[a].map(htmlTorneo).join('') + '</details>').join('') + ley;
 }
 
 function graficoLinea(puntos, { invertir = false, etiqueta = (v) => v } = {}) {
@@ -185,8 +274,7 @@ function vistaRanking() {
   const mejor = Math.min(...serie.map((r) => r.posicion));
   const m = estado.metricaRanking;
   const pts = serie.map((r) => ({ v: r[m], l: fFecha(r.fecha), c: new Date(r.fecha).toLocaleString('es-ES', { month: 'short', year: '2-digit' }) }));
-  return `${avisoDatos(estado.seccion)}
-  <h2 class="sec-t" style="margin-top:4px">${otros ? 'Ranking KTK' : 'Ranking nacional RFET'}</h2>
+  return `<h2 class="sec-t" style="margin-top:4px">${otros ? 'Ranking KTK' : 'Ranking nacional RFET'}</h2>
   <div class="kpis">
     <div class="kpi"><div class="v">${act.posicion.toLocaleString('es-ES')}</div><div class="l">Posición ${ant ? flecha(dPos) : ''}</div></div>
     <div class="kpi"><div class="v">${act.puntos}</div><div class="l">Puntos ${ant ? flecha(dPts) : ''}</div></div>
@@ -202,8 +290,9 @@ function vistaRanking() {
     ${graficoLinea(pts, { invertir: m === 'posicion', etiqueta: (v) => Math.round(v).toLocaleString('es-ES') })}
     <div class="meta">${m === 'posicion' ? 'Arriba es mejor: la posición más baja queda más alta en el gráfico.' : ''}</div>
   </div>
-  <h2 class="sec-t">Histórico</h2>
-  <div class="card">${serie.slice().reverse().map((r) => `<div class="fila"><span>${fFecha(r.fecha)}</span><span class="score">#${r.posicion.toLocaleString('es-ES')} · ${r.puntos} pts</span></div>`).join('')}</div>`;
+  <details class="card plegable"><summary><div class="sum-main"><div class="sum-t">Histórico de ranking</div></div></summary>
+  <div class="det">${serie.slice().reverse().map((r) => `<div class="fila"><span>${fFecha(r.fecha)}</span><span class="score">#${r.posicion.toLocaleString('es-ES')} · ${r.puntos} pts</span></div>`).join('')}</div></details>
+  ${avisoDatos(estado.seccion)}`;
 }
 
 function contarSets(res) {
@@ -223,6 +312,8 @@ function vistaGanados() {
     <h2 class="sec-t">Torneos ganados (${ts.length})</h2>
     ${ts.length ? ts.map(htmlTorneo).join('') : '<div class="vacio">Todavía ninguno. ¡A por el primero!</div>'}`;
 }
+
+const plegable = (titulo, html) => `<details class="card plegable"><summary><div class="sum-main"><div class="sum-t">${esc(titulo)}</div></div></summary><div class="det">${html}</div></details>`;
 
 function vistaStats() {
   if (estado.verGanados) return vistaGanados();
@@ -256,12 +347,10 @@ function vistaStats() {
     <div class="kpi"><div class="v">${new Set(ps.map((p) => p.rival)).size}</div><div class="l">Rivales distintos</div></div>
     <div class="kpi"><div class="v">${ts.length}</div><div class="l">Torneos jugados</div></div>
   </div>
-  <h2 class="sec-t">Por año</h2>
-  <div class="card">${Object.keys(porAnio).sort().reverse().map((k) => fila(k, porAnio[k])).join('')}</div>
-  <h2 class="sec-t">Por competición</h2>
-  <div class="card">${Object.keys(porComp).sort().map((k) => fila(k, porComp[k])).join('')}</div>
-  <h2 class="sec-t">Últimos partidos</h2>
-  <div class="card">${ps.slice(-5).reverse().map((p) => htmlPartido(p, true)).join('')}</div>`;
+  <div style="height:10px"></div>
+  ${plegable('Por año', Object.keys(porAnio).sort().reverse().map((k) => fila(k, porAnio[k])).join(''))}
+  ${plegable('Por competición', Object.keys(porComp).sort().map((k) => fila(k, porComp[k])).join(''))}
+  ${plegable('Últimos partidos', ps.slice(-5).reverse().map((p) => htmlPartido(p, true)).join(''))}`;
 }
 
 function vistaH2H() {
@@ -290,7 +379,7 @@ const VISTAS = { proximos: vistaProximos, historico: vistaHistorico, ranking: vi
 
 function pie() {
   return `<div class="pie">
-    <button data-accion="exportar">Exportar mis partidos manuales</button>
+    <button data-accion="exportar">Exportar mis datos (partidos a mano y entrenos)</button>
     <button data-accion="importar">Importar</button>
   </div>`;
 }
@@ -298,7 +387,8 @@ function pie() {
 function render() {
   document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.seccion === estado.seccion));
   document.querySelectorAll('.bottom button').forEach((b) => b.classList.toggle('on', b.dataset.vista === estado.vista));
-  $('.seg').style.visibility = estado.vista === 'h2h' ? 'hidden' : 'visible';
+  // Próximos junta Federado y Otros; H2H también
+  $('.seg').style.display = ['h2h', 'proximos'].includes(estado.vista) ? 'none' : 'flex';
   $('#vista').innerHTML = VISTAS[estado.vista]() + (['proximos', 'historico'].includes(estado.vista) ? pie() : '');
   escribirLS(UI_KEY, { seccion: estado.seccion, vista: estado.vista, metricaRanking: estado.metricaRanking });
 }
@@ -316,6 +406,7 @@ document.addEventListener('click', (e) => {
     if (confirm('¿Borrar este partido?')) { manuales = manuales.filter((m) => m.id !== b.dataset.borrar); escribirLS(MANUAL_KEY, manuales); render(); }
   }
   else if (b.dataset.accion === 'exportar') exportar();
+  else if (b.dataset.accion === 'entrenos') abrirEntrenos();
   else if (b.dataset.accion === 'importar') importar();
 });
 
@@ -348,8 +439,39 @@ dlg.addEventListener('close', () => {
   render();
 });
 
+// ---------- Editor de entrenos ----------
+const dlgE = $('#dlg-entrenos');
+function filaEntreno(e) {
+  return `<div class="ent-fila" data-id="${esc(e.id)}">
+    <select name="dia">${DIAS.map((d, i) => `<option value="${i}"${+e.dia === i ? ' selected' : ''}>${d}</option>`).join('')}</select>
+    <input name="inicio" type="time" value="${esc(e.inicio)}" required aria-label="Empieza">
+    <input name="fin" type="time" value="${esc(e.fin)}" aria-label="Termina">
+    <input name="nombre" value="${esc(e.nombre)}" placeholder="Entreno oficial" aria-label="Nombre">
+    <button type="button" class="borrar" data-quitar aria-label="Quitar">Quitar</button>
+  </div>`;
+}
+function abrirEntrenos() {
+  $('#lista-entrenos').innerHTML = entrenos.map(filaEntreno).join('');
+  dlgE.showModal();
+}
+dlgE.addEventListener('click', (e) => {
+  if (e.target.closest('[data-quitar]')) e.target.closest('.ent-fila').remove();
+  if (e.target.closest('[data-anadir]')) {
+    $('#lista-entrenos').insertAdjacentHTML('beforeend', filaEntreno({ id: 'e' + Date.now(), dia: 1, inicio: '19:00', fin: '21:00', nombre: 'Entreno' }));
+  }
+});
+dlgE.addEventListener('close', () => {
+  if (dlgE.returnValue !== 'ok') return;
+  entrenos = [...dlgE.querySelectorAll('.ent-fila')].map((f) => ({
+    id: f.dataset.id, dia: +f.querySelector('[name=dia]').value, inicio: f.querySelector('[name=inicio]').value,
+    fin: f.querySelector('[name=fin]').value, nombre: f.querySelector('[name=nombre]').value.trim() || 'Entreno',
+  })).filter((e) => e.inicio);
+  escribirLS(ENTRENOS_KEY, entrenos);
+  render();
+});
+
 function exportar() {
-  const blob = new Blob([JSON.stringify(manuales, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ partidos: manuales, entrenos }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `mis-partidos-${new Date().toISOString().slice(0, 10)}.json`;
@@ -360,7 +482,9 @@ function importar() {
   inp.type = 'file'; inp.accept = 'application/json';
   inp.onchange = async () => {
     try {
-      const nuevos = JSON.parse(await inp.files[0].text());
+      const j = JSON.parse(await inp.files[0].text());
+      const nuevos = Array.isArray(j) ? j : j.partidos || [];
+      if (Array.isArray(j.entrenos)) { entrenos = j.entrenos; escribirLS(ENTRENOS_KEY, entrenos); }
       const ids = new Set(manuales.map((m) => m.id));
       manuales.push(...nuevos.filter((m) => !ids.has(m.id)));
       escribirLS(MANUAL_KEY, manuales); render();
