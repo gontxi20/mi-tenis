@@ -115,7 +115,8 @@ function htmlPartido(p, mostrarTorneo = false) {
     <span class="wl ${cls}" aria-label="${!jugado(p) ? 'Pendiente' : p.ganado ? 'Victoria' : 'Derrota'}">${letra}</span>
     <div class="info"><div class="rival">${esc(p.rival)}</div><div class="meta">${esc(sub)}</div>
     ${htmlFotos(fotosDe(p.clave))}
-    <div class="acc-partido">${jugado(p) ? `<button class="mini-link" data-foto="${esc(p.clave)}">📷 Añadir foto</button>` : ''}
+    <div class="acc-partido">${jugado(p) ? `<button class="mini-link" data-foto="${esc(p.clave)}">📷 Foto</button>
+      <button class="mini-link" data-a-recuerdo="${esc(p.clave)}">⭐ A recuerdos</button>` : ''}
     ${p.manual ? `<button class="borrar" data-borrar="${esc(p.id)}">Borrar</button>` : ''}</div></div>
     <span class="res">${esc(p.resultado || '')}</span>
   </div>`;
@@ -151,6 +152,7 @@ function detalleTorneo(t) {
     ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
     ${t.cuadroPublicado && t.esProximo ? `<div class="aviso-cuadro">📋 Cuadro publicado el ${esc(fFecha(t.cuadroPublicado))}: mira tu día y hora</div>` : ''}
     ${t.enlace ? `<div class="meta"><a href="${esc(t.enlace)}" target="_blank" rel="noopener">Ver cuadro y orden de juego ›</a></div>` : ''}
+    ${t.partidos.some(jugado) ? `<button class="mini" data-torneo-recuerdo="${esc(t.id)}">⭐ Añadir torneo a recuerdos</button>` : ''}
     ${t.partidos.length ? t.partidos.map((p) => htmlPartido(p)).join('') : '<div class="meta">Sin partidos todavía</div>'}
   </div>`;
 }
@@ -605,10 +607,14 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('#nube');
   if (!b) return;
   if (token() && estadoNube === 'error') { guardar(); return; }
+  abrirNube();
+});
+function abrirNube(motivo = '') {
   dlgN.querySelector('[name=token]').value = '';
   dlgN.querySelector('#quitar-llave').hidden = !token();
+  const m = dlgN.querySelector('#nube-motivo'); m.textContent = motivo; m.hidden = !motivo;
   dlgN.showModal();
-});
+}
 dlgN.addEventListener('close', async () => {
   if (dlgN.returnValue === 'quitar') { try { localStorage.removeItem(TOKEN_KEY); } catch {} estadoNube = ''; render(); return; }
   if (dlgN.returnValue !== 'ok') return;
@@ -684,7 +690,7 @@ function elegirFoto() {
 }
 
 async function subirFoto(clave, archivo) {
-  if (!token()) { alert('Para guardar fotos conecta antes tu llave de GitHub ("Guardar en la nube", abajo en Próximos).'); return null; }
+  if (!token()) { abrirNube('Para subir fotos, conecta primero tu llave de GitHub. Solo hay que hacerlo una vez.'); return null; }
   toast('Subiendo foto…');
   try {
     const blob = await reducir(archivo);
@@ -746,7 +752,7 @@ function hitos() {
   const rk = (estado.datos.federado?.ranking || []).filter((r) => r.posicion);
   if (rk.length) {
     const mejor = rk.reduce((a, b) => (b.posicion < a.posicion ? b : a));
-    h.push({ id: 'h-rk', fecha: mejor.fecha, titulo: 'Mejor ranking RFET', emoji: '📈', texto: `Nº ${mejor.posicion.toLocaleString('es-ES')} con ${mejor.puntos} puntos`, auto: true });
+    h.push({ id: 'h-rk', fecha: mejor.fecha, titulo: 'Mejor ranking RFET', emoji: '📈', texto: `Nº ${mejor.posicion.toLocaleString('es-ES')} con ${mejor.puntos} puntos`, clave: 'h-rk', auto: true });
   }
   let racha = 0, mejorRacha = 0, finRacha = null;
   for (const p of todos) { racha = p.ganado ? racha + 1 : 0; if (racha > mejorRacha) { mejorRacha = racha; finRacha = p; } }
@@ -780,12 +786,15 @@ function vistaRecuerdos() {
 
 const dlgR = $('#dlg-recuerdo');
 let fotoRecuerdo = null, editando = null;
-function abrirRecuerdo(id) {
-  const f = dlgR.querySelector('form'); f.reset(); fotoRecuerdo = null;
-  editando = id ? (recuerdos.find((r) => r.id === id) || hitos().find((h) => h.id === id)) : null;
-  dlgR.querySelector('h2').textContent = editando ? 'Editar recuerdo' : 'Nuevo recuerdo';
+let base = null; // datos de partida al crear un recuerdo desde un partido o torneo
+function abrirRecuerdo(id, desde = null) {
+  const f = dlgR.querySelector('form'); f.reset(); fotoRecuerdo = null; base = desde;
+  editando = id ? (recuerdos.find((r) => r.id === id) || hitos().find((h) => h.id === id)) : desde;
+  dlgR.querySelector('h2').textContent = id ? 'Editar recuerdo' : 'Nuevo recuerdo';
   f.titulo.value = editando?.titulo || ''; f.texto.value = editando?.texto || '';
-  f.fecha.value = editando?.fecha?.slice(0, 10) || isoLocal(hoy());
+  // Algunas fechas solo tienen mes (AAAA-MM): se usa el día 1
+  const fe = editando?.fecha?.slice(0, 10) || '';
+  f.fecha.value = /^\d{4}-\d{2}$/.test(fe) ? fe + '-01' : fe || isoLocal(hoy());
   dlgR.querySelector('#rec-foto-nombre').textContent = '';
   dlgR.showModal();
 }
@@ -799,7 +808,10 @@ dlgR.addEventListener('close', async () => {
   const f = dlgR.querySelector('form');
   const campos = { titulo: f.titulo.value.trim(), fecha: f.fecha.value, texto: f.texto.value.trim() };
   let r;
-  if (editando) {
+  if (base) {
+    r = { id: 'r' + Date.now(), clave: base.clave, emoji: base.emoji, ...campos };
+    recuerdos.push(r);
+  } else if (editando) {
     // Al editar un hito automático se guarda una copia con su mismo id, que lo sustituye
     r = { id: editando.id, ...(editando.clave ? { clave: editando.clave } : {}), ...(editando.emoji ? { emoji: editando.emoji } : {}), ...campos };
     recuerdos = [...recuerdos.filter((x) => x.id !== r.id), r];
@@ -814,10 +826,23 @@ dlgR.addEventListener('close', async () => {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.foto) { const a = await elegirFoto(); if (a) subirFoto(b.dataset.foto, a); }
+  if (b.dataset.foto) {
+    if (!token()) { abrirNube('Para subir fotos, conecta primero tu llave de GitHub. Solo hay que hacerlo una vez.'); return; }
+    const a = await elegirFoto(); if (a) subirFoto(b.dataset.foto, a);
+  }
   else if (b.dataset.ver) verFoto(b.dataset.ver);
   else if (b.dataset.accion === 'recuerdo') abrirRecuerdo();
   else if (b.dataset.editarRecuerdo) abrirRecuerdo(b.dataset.editarRecuerdo);
+  else if (b.dataset.aRecuerdo) {
+    const p = [...partidosDe('federado'), ...partidosDe('otros')].find((x) => x.clave === b.dataset.aRecuerdo);
+    if (p) abrirRecuerdo(null, { clave: p.clave, emoji: p.ganado ? '✅' : '🎾', fecha: p.fecha, titulo: `${p.ganado ? 'Victoria' : 'Partido'} contra ${p.rival}`,
+      texto: [p.torneo, p.ronda, p.resultado].filter(Boolean).join(' · ') });
+  }
+  else if (b.dataset.torneoRecuerdo) {
+    const t = [...torneosDe('federado'), ...torneosDe('otros')].find((x) => x.id === b.dataset.torneoRecuerdo);
+    if (t) abrirRecuerdo(null, { clave: 'T:' + t.id, emoji: esCampeon(t) ? '🏆' : '🎾', fecha: t.fechaFin || t.fechaInicio,
+      titulo: esCampeon(t) ? `Campeón: ${t.nombre}` : t.nombre, texto: resumenTorneo(t) });
+  }
   else if (b.dataset.accion === 'restaurar-hitos') {
     const auto = new Set(hitos().map((h) => h.id));
     recuerdos = recuerdos.map((r) => (auto.has(r.id) && r.oculto ? { ...r, oculto: false, _quitar: true } : r));
