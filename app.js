@@ -26,6 +26,13 @@ let entrenos = leerLS(ENTRENOS_KEY, [{ id: 'e1', dia: 4, inicio: '19:00', fin: '
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const SEMANAS_ENTRENOS = 3; // cuántas semanas de entrenos se ven en Próximos
 
+// Fotos: [{id, clave (partido o recuerdo), ruta}] · Recuerdos: [{id, titulo, fecha, texto}]
+const FOTOS_KEY = 'mitenis.fotos.v1', RECUERDOS_KEY = 'mitenis.recuerdos.v1';
+let fotos = leerLS(FOTOS_KEY, []);
+let recuerdos = leerLS(RECUERDOS_KEY, []);
+// Dónde se guardan las imágenes: carpeta fotos/ del propio repo (público, elegido por Gonzalo)
+const FOTOS_REPO = 'gontxi20/mi-tenis', FOTOS_CARPETA = 'fotos';
+
 // ---------- Utilidades ----------
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,6 +69,7 @@ function torneosDe(seccion) {
   }
   for (const t of base) {
     t.partidos.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    for (const p of t.partidos) p.clave ||= p.manual ? p.id : [t.id, p.fecha || '', p.ronda || '', p.rival || ''].join('|');
     const fechas = t.partidos.map((p) => p.fecha).filter(Boolean).sort();
     t.fechaInicio ||= fechas[0]?.slice(0, 10);
     t.fechaFin ||= fechas.at(-1)?.slice(0, 10);
@@ -75,7 +83,7 @@ function torneosDe(seccion) {
 }
 
 function partidosDe(seccion) {
-  return torneosDe(seccion).flatMap((t) => t.partidos.map((p) => ({ ...p, torneo: t.nombre, competicion: t.competicion || t.categoria })));
+  return torneosDe(seccion).flatMap((t) => t.partidos.map((p) => ({ ...p, torneo: t.nombre, competicion: t.competicion || t.categoria, federado: esFederado(t), torneoId: t.id })));
 }
 
 // Tipo de torneo federado (colores como en el Excel)
@@ -106,7 +114,9 @@ function htmlPartido(p, mostrarTorneo = false) {
   return `<div class="partido">
     <span class="wl ${cls}" aria-label="${!jugado(p) ? 'Pendiente' : p.ganado ? 'Victoria' : 'Derrota'}">${letra}</span>
     <div class="info"><div class="rival">${esc(p.rival)}</div><div class="meta">${esc(sub)}</div>
-    ${p.manual ? `<button class="borrar" data-borrar="${esc(p.id)}">Borrar</button>` : ''}</div>
+    ${htmlFotos(fotosDe(p.clave))}
+    <div class="acc-partido">${jugado(p) ? `<button class="mini-link" data-foto="${esc(p.clave)}">📷 Añadir foto</button>` : ''}
+    ${p.manual ? `<button class="borrar" data-borrar="${esc(p.id)}">Borrar</button>` : ''}</div></div>
     <span class="res">${esc(p.resultado || '')}</span>
   </div>`;
 }
@@ -377,7 +387,7 @@ function vistaH2H() {
     <span class="score" style="color:${r.v > r.d ? 'var(--win)' : r.v < r.d ? 'var(--loss)' : 'inherit'}">${r.v}-${r.d}</span></div>`).join('')}</div>`;
 }
 
-const VISTAS = { proximos: vistaProximos, historico: vistaHistorico, ranking: vistaRanking, stats: vistaStats, h2h: vistaH2H };
+const VISTAS = { proximos: vistaProximos, historico: vistaHistorico, ranking: vistaRanking, stats: vistaStats, h2h: vistaH2H, recuerdos: vistaRecuerdos };
 
 function pie() {
   setTimeout(pintarNube);
@@ -391,7 +401,7 @@ function render() {
   document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.seccion === estado.seccion));
   document.querySelectorAll('.bottom button').forEach((b) => b.classList.toggle('on', b.dataset.vista === estado.vista));
   // Próximos junta Federado y Otros; H2H también
-  $('.seg').style.display = ['h2h', 'proximos'].includes(estado.vista) ? 'none' : 'flex';
+  $('.seg').style.display = ['h2h', 'proximos', 'recuerdos'].includes(estado.vista) ? 'none' : 'flex';
   $('#vista').innerHTML = VISTAS[estado.vista]() + (['proximos', 'historico'].includes(estado.vista) ? pie() : '');
   escribirLS(UI_KEY, { seccion: estado.seccion, vista: estado.vista, metricaRanking: estado.metricaRanking });
 }
@@ -523,18 +533,26 @@ const api = (ruta, opts = {}) => fetch(`https://api.github.com/repos/${REPO}/con
 
 function guardarLocal() {
   escribirLS(MANUAL_KEY, manuales);
+  escribirLS(FOTOS_KEY, fotos);
+  escribirLS(RECUERDOS_KEY, recuerdos);
   escribirLS(ENTRENOS_KEY, entrenos);
   escribirLS(SYNC_KEY, { borrados: [...borrados], entrenosFecha });
 }
 
 // Junta lo de la nube con lo de este móvil: no se pierde nada de ninguno de los dos
-function mezclar(nube) {
+// Une una lista de la nube con la del móvil. Lo que ya se subió y ya no está en la nube
+// se borró desde otro móvil; lo borrado aquí y aún no subido está en `borrados`.
+function mezclarLista(nubeLista, local) {
   const porId = new Map();
-  const enNube = new Set((nube.partidos || []).map((m) => m.id));
-  // Un partido que ya se subió y ya no está en la nube se borró desde otro móvil
-  const locales = nube.partidos ? manuales.filter((m) => !m.subido || enNube.has(m.id)) : manuales;
-  for (const m of [...(nube.partidos || []), ...locales]) if (!borrados.has(m.id)) porId.set(m.id, m);
-  manuales = [...porId.values()];
+  const enNube = new Set((nubeLista || []).map((m) => m.id));
+  const locales = nubeLista ? local.filter((m) => !m.subido || enNube.has(m.id)) : local;
+  for (const m of [...(nubeLista || []), ...locales]) if (!borrados.has(m.id)) porId.set(m.id, { ...porId.get(m.id), ...m });
+  return [...porId.values()];
+}
+function mezclar(nube) {
+  manuales = mezclarLista(nube.partidos, manuales);
+  fotos = mezclarLista(nube.fotos, fotos);
+  recuerdos = mezclarLista(nube.recuerdos, recuerdos);
   if (Array.isArray(nube.entrenos) && (nube.entrenosFecha || '') > (entrenosFecha || '')) {
     entrenos = nube.entrenos; entrenosFecha = nube.entrenosFecha;
   }
@@ -561,12 +579,14 @@ function guardar() {
     for (let intento = 0; intento < 3; intento++) {
       const { sha, datos } = await leerNube();
       mezclar(datos);
-      const contenido = { partidos: manuales.map(({ subido, ...m }) => m), entrenos, entrenosFecha };
+      const limpia = (l) => l.map(({ subido, ...m }) => m);
+      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos) };
       const r = await api(RUTA_NUBE, {
         method: 'PUT', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: 'Datos a mano desde la app', content: b64(JSON.stringify(contenido, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
       });
-      if (r.ok) { borrados.clear(); manuales = manuales.map((m) => ({ ...m, subido: true })); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
+      if (r.ok) { borrados.clear(); const marca = (l) => l.map((m) => ({ ...m, subido: true }));
+        manuales = marca(manuales); fotos = marca(fotos); recuerdos = marca(recuerdos); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
       if (r.status !== 409 && r.status !== 422) throw new Error('GitHub ' + r.status);
     }
     throw new Error('conflicto');
@@ -602,6 +622,186 @@ dlgN.addEventListener('close', async () => {
     return;
   }
   guardar(); render();
+});
+
+// ---------- Fotos ----------
+const fotosDe = (clave) => fotos.filter((f) => f.clave === clave);
+const htmlFotos = (lista) => lista.length ? `<div class="fotos">${lista.map((f) =>
+  `<button class="foto" data-ver="${esc(f.id)}"><img data-ruta="${esc(f.ruta)}" alt=""></button>`).join('')}</div>` : '';
+
+const urlsFoto = new Map();
+async function urlFoto(ruta) {
+  if (urlsFoto.has(ruta)) return urlsFoto.get(ruta);
+  const pedir = (async () => {
+    const cache = await caches.open('mitenis-fotos').catch(() => null);
+    let r = cache && await cache.match(ruta);
+    if (!r) {
+      // Publicada en la web: se ve sin llave
+      const w = await fetch(ruta).catch(() => null);
+      if (w?.ok) r = w;
+    }
+    if (!r) {
+      if (!token()) throw new Error('sin llave');
+      const g = await fetch(`https://api.github.com/repos/${FOTOS_REPO}/contents/${ruta}`, {
+        cache: 'no-store', headers: { accept: 'application/vnd.github.raw', authorization: `Bearer ${token()}` },
+      });
+      if (!g.ok) throw new Error('GitHub ' + g.status);
+      r = new Response(await g.blob(), { headers: { 'content-type': 'image/jpeg' } });
+    }
+    if (cache && r) await cache.put(ruta, r.clone());
+    return URL.createObjectURL(await r.blob());
+  })();
+  urlsFoto.set(ruta, pedir);
+  pedir.catch(() => urlsFoto.delete(ruta));
+  return pedir;
+}
+function pintarFotos() {
+  document.querySelectorAll('img[data-ruta]:not([src])').forEach((img) => {
+    urlFoto(img.dataset.ruta).then((u) => { img.src = u; }).catch(() => { img.closest('.foto')?.classList.add('sin'); });
+  });
+}
+new MutationObserver(pintarFotos).observe(document.body, { childList: true, subtree: true });
+
+// Reduce la foto (lado mayor 1600 px, JPEG) para que suba rápido y ocupe poco
+async function reducir(archivo) {
+  const bmp = await createImageBitmap(archivo, { imageOrientation: 'from-image' }).catch(() => null);
+  const img = bmp || await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
+}
+const blobB64 = (blob) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+
+function elegirFoto() {
+  return new Promise((ok) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => ok(inp.files[0] || null);
+    inp.click();
+  });
+}
+
+async function subirFoto(clave, archivo) {
+  if (!token()) { alert('Para guardar fotos conecta antes tu llave de GitHub ("Guardar en la nube", abajo en Próximos).'); return null; }
+  toast('Subiendo foto…');
+  try {
+    const blob = await reducir(archivo);
+    const id = 'f' + Date.now();
+    const ruta = `${FOTOS_CARPETA}/${new Date().getFullYear()}/${id}.jpg`;
+    const r = await fetch(`https://api.github.com/repos/${FOTOS_REPO}/contents/${ruta}`, {
+      method: 'PUT', cache: 'no-store',
+      headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token()}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'Foto desde la app', content: await blobB64(blob) }),
+    });
+    if (!r.ok) throw new Error(r.status === 404 ? 'tu llave no tiene acceso al repo' : 'GitHub ' + r.status);
+    const cache = await caches.open('mitenis-fotos').catch(() => null);
+    if (cache) await cache.put(ruta, new Response(blob, { headers: { 'content-type': 'image/jpeg' } }));
+    fotos.push({ id, clave, ruta });
+    guardar(); render(); toast('Foto guardada ✓');
+    return id;
+  } catch (e) { toast(''); alert('No se pudo subir la foto: ' + e.message); return null; }
+}
+
+let toastT;
+function toast(txt) {
+  let el = $('#toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+  el.textContent = txt; el.hidden = !txt;
+  clearTimeout(toastT); if (txt) toastT = setTimeout(() => { el.hidden = true; }, 2500);
+}
+
+// Visor a pantalla completa
+const dlgV = $('#dlg-foto');
+let fotoAbierta = null;
+function verFoto(id) {
+  const f = fotos.find((x) => x.id === id);
+  if (!f) return;
+  fotoAbierta = f;
+  const img = dlgV.querySelector('img'); img.removeAttribute('src');
+  urlFoto(f.ruta).then((u) => { img.src = u; }).catch(() => {});
+  dlgV.showModal();
+}
+dlgV.addEventListener('close', () => {
+  if (dlgV.returnValue === 'quitar' && fotoAbierta && confirm('¿Quitar esta foto?')) {
+    borrados.add(fotoAbierta.id); fotos = fotos.filter((f) => f.id !== fotoAbierta.id); guardar(); render();
+  }
+  fotoAbierta = null;
+});
+
+// ---------- Recuerdos (línea temporal) ----------
+function hitos() {
+  const todos = [...partidosDe('federado'), ...partidosDe('otros')].filter((p) => jugado(p) && p.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const ts = [...torneosDe('federado'), ...torneosDe('otros')];
+  const h = [];
+  const primero = (cond, titulo, emoji, texto) => { const p = todos.find(cond); if (p) h.push({ id: 'h-' + titulo, fecha: p.fecha.slice(0, 10), titulo, emoji, texto: texto(p), clave: p.clave, auto: true }); };
+  primero(() => true, 'Primer partido registrado', '🎾', (p) => `${p.torneo} · vs ${p.rival}`);
+  primero((p) => p.ganado && p.federado, 'Primera victoria federada', '✅', (p) => `${p.torneo} · ${p.rival} ${p.resultado}`);
+  primero((p) => p.ganado && p.competicion === 'KTK', 'Primera victoria en KTK', '✅', (p) => `${p.rival} ${p.resultado}`);
+  primero((p) => /^(f|final)$/i.test((p.ronda || '').trim()), 'Primera final', '🎯', (p) => p.torneo);
+  const ganados = ts.filter(esCampeon).map((t) => ({ t, f: t.partidos.find((p) => /^(f|final)$/i.test((p.ronda || '').trim()) && p.ganado) }))
+    .filter((x) => x.f?.fecha).sort((a, b) => a.f.fecha.localeCompare(b.f.fecha));
+  ganados.forEach(({ t, f }, i) => h.push({ id: 'h-gan-' + t.id, fecha: f.fecha.slice(0, 10), titulo: i === 0 ? 'Primer torneo ganado' : `Torneo ganado nº ${i + 1}`, emoji: '🏆', texto: `${t.nombre} · final vs ${f.rival} ${f.resultado}`, clave: f.clave, auto: true }));
+  const rk = (estado.datos.federado?.ranking || []).filter((r) => r.posicion);
+  if (rk.length) {
+    const mejor = rk.reduce((a, b) => (b.posicion < a.posicion ? b : a));
+    h.push({ id: 'h-rk', fecha: mejor.fecha, titulo: 'Mejor ranking RFET', emoji: '📈', texto: `Nº ${mejor.posicion.toLocaleString('es-ES')} con ${mejor.puntos} puntos`, auto: true });
+  }
+  let racha = 0, mejorRacha = 0, finRacha = null;
+  for (const p of todos) { racha = p.ganado ? racha + 1 : 0; if (racha > mejorRacha) { mejorRacha = racha; finRacha = p; } }
+  if (mejorRacha >= 3) h.push({ id: 'h-racha', fecha: finRacha.fecha.slice(0, 10), titulo: `Mejor racha: ${mejorRacha} victorias seguidas`, emoji: '🔥', texto: `Hasta ${finRacha.torneo}`, clave: finRacha.clave, auto: true });
+  return h;
+}
+
+function vistaRecuerdos() {
+  const items = [...hitos(), ...recuerdos.map((r) => ({ ...r, emoji: '⭐', clave: r.id }))]
+    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  let h = `<div class="cabecera"><h2 class="sec-t">Mis recuerdos</h2><button class="mini" data-accion="recuerdo">+ Añadir recuerdo</button></div>`;
+  if (!items.length) return h + '<div class="vacio">Aún no hay recuerdos.</div>';
+  h += '<div class="linea">' + items.map((it) => `<div class="hito">
+    <div class="punto">${it.emoji}</div>
+    <div class="card"><div class="meta">${esc(fFecha(it.fecha))}${it.auto ? ' · automático' : ''}</div>
+      <h3>${esc(it.titulo)}</h3>${it.texto ? `<div class="meta">${esc(it.texto)}</div>` : ''}
+      ${htmlFotos(fotosDe(it.clave))}
+      <div class="acc-partido">${it.clave ? `<button class="mini-link" data-foto="${esc(it.clave)}">📷 Añadir foto</button>` : ''}
+      ${it.auto ? '' : `<button class="borrar" data-borrar-recuerdo="${esc(it.id)}">Borrar</button>`}</div>
+    </div></div>`).join('') + '</div>';
+  return h;
+}
+
+const dlgR = $('#dlg-recuerdo');
+let fotoRecuerdo = null;
+function abrirRecuerdo() {
+  const f = dlgR.querySelector('form'); f.reset(); fotoRecuerdo = null;
+  f.fecha.value = isoLocal(hoy()); dlgR.querySelector('#rec-foto-nombre').textContent = '';
+  dlgR.showModal();
+}
+dlgR.addEventListener('click', async (e) => {
+  if (!e.target.closest('[data-rec-foto]')) return;
+  fotoRecuerdo = await elegirFoto();
+  dlgR.querySelector('#rec-foto-nombre').textContent = fotoRecuerdo ? '✓ Foto elegida' : '';
+});
+dlgR.addEventListener('close', async () => {
+  if (dlgR.returnValue !== 'ok') return;
+  const f = dlgR.querySelector('form');
+  const r = { id: 'r' + Date.now(), titulo: f.titulo.value.trim(), fecha: f.fecha.value, texto: f.texto.value.trim() };
+  recuerdos.push(r); guardar(); render();
+  if (fotoRecuerdo) await subirFoto(r.id, fotoRecuerdo);
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.foto) { const a = await elegirFoto(); if (a) subirFoto(b.dataset.foto, a); }
+  else if (b.dataset.ver) verFoto(b.dataset.ver);
+  else if (b.dataset.accion === 'recuerdo') abrirRecuerdo();
+  else if (b.dataset.borrarRecuerdo && confirm('¿Borrar este recuerdo?')) {
+    const id = b.dataset.borrarRecuerdo;
+    borrados.add(id); recuerdos = recuerdos.filter((r) => r.id !== id);
+    for (const f of fotosDe(id)) borrados.add(f.id);
+    fotos = fotos.filter((f) => f.clave !== id); guardar(); render();
+  }
 });
 
 // ---------- Arranque ----------

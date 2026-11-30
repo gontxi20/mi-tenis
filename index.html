@@ -32,6 +32,7 @@
     <button data-vista="ranking"><span class="ico">📈</span>Ranking</button>
     <button data-vista="stats"><span class="ico">📊</span>Stats</button>
     <button data-vista="h2h"><span class="ico">🤝</span>H2H</button>
+    <button data-vista="recuerdos"><span class="ico">📸</span>Recuerdos</button>
   </nav>
 
   <dialog id="dlg">
@@ -91,6 +92,30 @@
         <button value="quitar" formnovalidate class="sec" id="quitar-llave">Quitar llave</button>
         <button value="cancel" formnovalidate class="sec">Cancelar</button>
         <button value="ok" class="pri">Conectar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-recuerdo">
+    <form method="dialog">
+      <h2>Nuevo recuerdo</h2>
+      <label>Título <input name="titulo" placeholder="Primer torneo con mi club…" required></label>
+      <label>Fecha <input name="fecha" type="date" required></label>
+      <label>Texto (opcional) <input name="texto" placeholder="Lo que quieras recordar"></label>
+      <div><button type="button" class="mini" data-rec-foto>📷 Elegir foto</button> <span id="rec-foto-nombre" class="meta"></span></div>
+      <div class="acciones">
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-foto" class="visor">
+    <form method="dialog">
+      <img alt="Foto">
+      <div class="acciones">
+        <button value="quitar" class="sec">Quitar foto</button>
+        <button value="cerrar" class="pri">Cerrar</button>
       </div>
     </form>
   </dialog>
