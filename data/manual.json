@@ -55,7 +55,13 @@
     }
   ],
   "entrenosFecha": "",
-  "fotos": [],
+  "fotos": [
+    {
+      "id": "f1796058660577",
+      "clave": "m1796058110246",
+      "ruta": "fotos/2026/f1796058660577.jpg"
+    }
+  ],
   "recuerdos": [
     {
       "id": "h-Primera victoria en KTK",
