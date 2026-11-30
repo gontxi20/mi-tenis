@@ -420,7 +420,15 @@ fab.addEventListener('click', () => {
   const f = $('#form-partido');
   f.reset();
   f.seccion.value = estado.seccion;
+  // Sugiere los torneos ya apuntados a mano, para que los partidos se agrupen en el mismo
+  $('#torneos-previos').innerHTML = [...new Set(manuales.map((m) => m.torneo))].map((n) => `<option value="${esc(n)}">`).join('');
+  $('#ronda-otro').hidden = true;
   dlg.showModal();
+});
+$('#form-partido').ronda.addEventListener('change', (e) => {
+  const otro = e.target.value === 'otro';
+  $('#ronda-otro').hidden = !otro;
+  if (otro) $('#form-partido').rondaOtro.focus();
 });
 dlg.addEventListener('close', () => {
   if (dlg.returnValue !== 'ok') return;
@@ -428,10 +436,10 @@ dlg.addEventListener('close', () => {
   manuales.push({
     id: 'm' + Date.now(),
     seccion: f.seccion.value,
-    competicion: f.competicion.value.trim(),
+    competicion: f.seccion.value === 'federado' ? 'Federado' : 'Social',
     torneo: f.torneo.value.trim(),
     fecha: f.fecha.value,
-    ronda: f.ronda.value.trim(),
+    ronda: f.ronda.value === 'otro' ? f.rondaOtro.value.trim() : f.ronda.value,
     rival: f.rival.value.trim(),
     resultado: f.resultado.value.trim() || undefined,
     ganado: f.resultado.value.trim() ? f.ganado.checked : undefined,

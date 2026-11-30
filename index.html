@@ -40,13 +40,19 @@
       <label>Sección
         <select name="seccion"><option value="otros">Otros</option><option value="federado">Federado</option></select>
       </label>
-      <label>Competición
-        <input name="competicion" list="competiciones" placeholder="Social, Laukariz, KTK…" required>
-        <datalist id="competiciones"><option>Social</option><option>Laukariz</option><option>KTK</option></datalist>
+      <label>Competición (nombre)
+        <input name="torneo" list="torneos-previos" placeholder="Social de Navidad, Laukariz…" required>
+        <datalist id="torneos-previos"></datalist>
       </label>
-      <label>Torneo <input name="torneo" placeholder="Nombre del torneo o liga" required></label>
       <label>Fecha y hora <input name="fecha" type="datetime-local" required></label>
-      <label>Ronda <input name="ronda" placeholder="1ª ronda, Semifinal, Final…"></label>
+      <label>Ronda
+        <select name="ronda">
+          <option>1ª ronda</option><option>2ª ronda</option><option>3ª ronda</option>
+          <option>Octavos</option><option>Cuartos</option><option>Semifinal</option><option>Final</option>
+          <option value="otro">Otro…</option>
+        </select>
+      </label>
+      <label id="ronda-otro" hidden>Escribe la ronda <input name="rondaOtro" placeholder="Jornada 4, Grupo A…"></label>
       <label>Rival <input name="rival" required></label>
       <label>Resultado <input name="resultado" placeholder="6-3 6-4 (vacío si aún no se ha jugado)"></label>
       <label class="check"><input name="ganado" type="checkbox"> Gané</label>
