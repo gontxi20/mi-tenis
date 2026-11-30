@@ -67,7 +67,9 @@ function torneosDe(seccion) {
     t.fechaFin ||= fechas.at(-1)?.slice(0, 10);
     const pendientes = t.partidos.some((p) => !jugado(p));
     const fin = t.fechaFin && t.fechaFin.length === 10 ? new Date(t.fechaFin + 'T23:59') : null;
-    t.esProximo = t.estado === 'proximo' || pendientes || (!!fin && fin >= hoy());
+    // Un torneo apuntado a mano con todos sus partidos jugados ya es histórico, aunque acabara hoy
+    const terminadoAMano = t.manual && t.partidos.length && !pendientes;
+    t.esProximo = t.estado === 'proximo' || pendientes || (!terminadoAMano && !!fin && fin >= hoy());
   }
   return base;
 }
