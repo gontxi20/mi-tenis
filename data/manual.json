@@ -108,6 +108,10 @@
       "titulo": "Campeón: Social Laukariz Navidad",
       "fecha": "2025-12-30",
       "texto": "🏆 Campeón"
+    },
+    {
+      "id": "h-gan-man-Social Laukariz Navidad",
+      "oculto": true
     }
   ]
 }
