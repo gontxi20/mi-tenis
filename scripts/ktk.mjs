@@ -33,7 +33,10 @@ async function login(user, pass) {
   const texto = await r.text();
   let j = {};
   try { j = JSON.parse(texto); } catch { /* no es JSON */ }
-  if (j.info !== 'OK') throw new Error(`KTK: no se pudo iniciar sesión (HTTP ${r.status}, respuesta: ${String(j.info ?? texto).replace(/<[^>]+>/g, ' ').trim().slice(0, 120)})`);
+  if (j.info !== 'OK') {
+    const motivo = (String(j.info ?? texto).match(/color: red;[^>]*>([^<]+)</) || [])[1] || `HTTP ${r.status}`;
+    throw new Error(`KTK rechaza el inicio de sesión: ${motivo}. Revisa los secretos KTK_USER y KTK_PASS (usuario de ${user.length} caracteres)`);
+  }
 }
 
 const sinTags = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').trim();
@@ -152,7 +155,7 @@ async function main() {
   } else {
     const { KTK_USER, KTK_PASS } = process.env;
     if (!KTK_USER || !KTK_PASS) throw new Error('Faltan los secretos KTK_USER y KTK_PASS');
-    await login(KTK_USER, KTK_PASS);
+    await login(KTK_USER.trim(), KTK_PASS.trim());
     filas = await leerPartidos();
     if (!filas.length) throw new Error('KTK: no se leyó ningún partido (¿ha cambiado la web?)');
     pendientes = await leerPendientes();
@@ -163,4 +166,4 @@ async function main() {
   console.log(`::notice title=KTK::${filas.length} partidos, ${pendientes.length} pendientes, ranking ${ranking ? '#' + ranking.posicion : 'no encontrado'}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(`::error title=KTK::${e.message}`); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { const c = e.cause ? ` (${e.cause.code || ''} ${e.cause.message || ''} en ${e.cause.host || e.cause.hostname || ''})` : ''; console.error(`::error title=KTK::${e.message}${c}`); process.exit(1); });

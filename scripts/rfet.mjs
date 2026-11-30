@@ -203,4 +203,4 @@ async function main() {
   console.log(`::notice title=RFET::ranking ${ranking.length} meses, ${jugados.length} torneos jugados, ${inscritos.length} inscritos, ${excelSinPareja.length} del Excel sin pareja`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(`::error title=RFET::${e.message}`); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { const c = e.cause ? ` (${e.cause.code || ''} ${e.cause.message || ''} en ${e.cause.host || e.cause.hostname || ''})` : ''; console.error(`::error title=RFET::${e.message}${c}`); process.exit(1); });
