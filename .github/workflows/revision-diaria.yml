@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: '0 6 * * *'   # cada día a las 7:00 (hora peninsular en invierno)
   workflow_dispatch: {}    # también se puede lanzar a mano desde la pestaña Actions
+  push:                    # y cuando cambian los scripts, para probarlos
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/revision-diaria.yml']
 
 permissions:
   contents: write
