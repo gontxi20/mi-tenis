@@ -19,12 +19,14 @@ jobs:
         with:
           node-version: 22
       - name: KTK
+        id: ktk
         continue-on-error: true
         env:
           KTK_USER: ${{ secrets.KTK_USER }}
           KTK_PASS: ${{ secrets.KTK_PASS }}
         run: node scripts/ktk.mjs
       - name: RFET
+        id: rfet
         continue-on-error: true
         env:
           RFET_ID_JUGADOR: ${{ secrets.RFET_ID_JUGADOR }}
@@ -38,3 +40,8 @@ jobs:
           git add data/
           git diff --cached --quiet || git commit -m "Revisión diaria $(date -u +%Y-%m-%d)"
           git push
+      - name: Avisar si algo ha fallado
+        if: steps.ktk.outcome == 'failure' || steps.rfet.outcome == 'failure'
+        run: |
+          echo "::error::KTK: ${{ steps.ktk.outcome }} · RFET: ${{ steps.rfet.outcome }}"
+          exit 1
