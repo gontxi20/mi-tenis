@@ -121,6 +121,34 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-editar">
+    <form method="dialog">
+      <h2>Editar</h2>
+      <div data-para="torneo">
+        <label>Nombre <input name="nombre"></label>
+        <label>Tipo
+          <select name="tipo"><option value="REG">Federado</option><option value="CAMP">Cto. Bizkaia/Euskadi</option><option value="IBP">IBP</option><option value="ITF">ITF</option><option value="CHG">Challenger</option><option value="ATP">ATP</option></select>
+        </label>
+        <label>Empieza <input name="inicio" type="date"></label>
+        <label>Termina <input name="fin" type="date"></label>
+        <label>Sede (opcional) <input name="sede" placeholder="Club…"></label>
+      </div>
+      <div data-para="partido">
+        <label>Fecha <input name="fecha" type="date"></label>
+        <label>Ronda <input name="ronda"></label>
+        <label>Rival <input name="rival"></label>
+        <label>Resultado <input name="resultado" placeholder="6-3 6-4"></label>
+        <label class="check"><input name="ganado" type="checkbox"> Gané</label>
+      </div>
+      <div class="meta">Tus cambios se guardan aparte: la revisión diaria no los pisa.</div>
+      <div class="acciones">
+        <button value="restaurar" id="restaurar" formnovalidate class="sec">Deshacer cambios</button>
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
 </body>
 </html>

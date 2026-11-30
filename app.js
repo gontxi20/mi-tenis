@@ -30,6 +30,10 @@ const SEMANAS_ENTRENOS = 3; // cuántas semanas de entrenos se ven en Próximos
 const FOTOS_KEY = 'mitenis.fotos.v1', RECUERDOS_KEY = 'mitenis.recuerdos.v1';
 let fotos = leerLS(FOTOS_KEY, []);
 let recuerdos = leerLS(RECUERDOS_KEY, []);
+// Correcciones a torneos y partidos que vienen de RFET, KTK o el Excel: [{id: 'T:<torneo>' | 'P:<clave>', ...campos}]
+// Se guardan aparte, así la revisión diaria nunca las pisa.
+const CORR_KEY = 'mitenis.correcciones.v1';
+let correcciones = leerLS(CORR_KEY, []);
 // Dónde se guardan las imágenes: carpeta fotos/ del propio repo (público, elegido por Gonzalo)
 const FOTOS_REPO = 'gontxi20/mi-tenis', FOTOS_CARPETA = 'fotos';
 
@@ -67,9 +71,17 @@ function torneosDe(seccion) {
     }
     t.partidos.push({ ...m, manual: true });
   }
+  const corr = new Map(correcciones.map((c) => [c.id, c]));
   for (const t of base) {
-    t.partidos.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    // La clave se calcula con los datos originales: así las fotos y correcciones no se pierden al editar
     for (const p of t.partidos) p.clave ||= p.manual ? p.id : [t.id, p.fecha || '', p.ronda || '', p.rival || ''].join('|');
+    t.partidos = t.partidos.map((p) => {
+      const c = corr.get('P:' + p.clave);
+      return c ? { ...p, ...campos(c), corregido: true } : p;
+    });
+    const ct = corr.get('T:' + t.id);
+    if (ct) Object.assign(t, campos(ct), { corregido: true });
+    t.partidos.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
     const fechas = t.partidos.map((p) => p.fecha).filter(Boolean).sort();
     t.fechaInicio ||= fechas[0]?.slice(0, 10);
     t.fechaFin ||= fechas.at(-1)?.slice(0, 10);
@@ -81,6 +93,9 @@ function torneosDe(seccion) {
   }
   return base;
 }
+
+// Campos de una corrección (sin los de control)
+const campos = ({ id, subido, ...c }) => c;
 
 function partidosDe(seccion) {
   return torneosDe(seccion).flatMap((t) => t.partidos.map((p) => ({ ...p, torneo: t.nombre, competicion: t.competicion || t.categoria, federado: esFederado(t), torneoId: t.id })));
@@ -117,6 +132,7 @@ function htmlPartido(p, mostrarTorneo = false) {
     ${htmlFotos(fotosDe(p.clave))}
     <div class="acc-partido">${jugado(p) ? `<button class="mini-link" data-foto="${esc(p.clave)}">📷 Foto</button>
       <button class="mini-link" data-a-recuerdo="${esc(p.clave)}">⭐ A recuerdos</button>` : ''}
+    ${p.clave ? `<button class="mini-link" data-editar-partido="${esc(p.clave)}">✏️ Editar</button>` : ''}
     ${p.manual ? `<button class="borrar" data-borrar="${esc(p.id)}">Borrar</button>` : ''}</div></div>
     <span class="res">${esc(p.resultado || '')}</span>
   </div>`;
@@ -152,7 +168,9 @@ function detalleTorneo(t) {
     ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
     ${t.cuadroPublicado && t.esProximo ? `<div class="aviso-cuadro">📋 Cuadro publicado el ${esc(fFecha(t.cuadroPublicado))}: mira tu día y hora</div>` : ''}
     ${t.enlace ? `<div class="meta"><a href="${esc(t.enlace)}" target="_blank" rel="noopener">Ver cuadro y orden de juego ›</a></div>` : ''}
-    ${t.partidos.some(jugado) ? `<button class="mini" data-torneo-recuerdo="${esc(t.id)}">⭐ Añadir torneo a recuerdos</button>` : ''}
+    <div class="acc-torneo"><button class="mini" data-editar-torneo="${esc(t.id)}">✏️ Editar torneo</button>
+    ${t.partidos.some(jugado) ? `<button class="mini" data-torneo-recuerdo="${esc(t.id)}">⭐ A recuerdos</button>` : ''}</div>
+    ${t.corregido ? '<div class="meta">✏️ Corregido por ti</div>' : ''}
     ${t.partidos.length ? t.partidos.map((p) => htmlPartido(p)).join('') : '<div class="meta">Sin partidos todavía</div>'}
   </div>`;
 }
@@ -537,6 +555,7 @@ function guardarLocal() {
   escribirLS(MANUAL_KEY, manuales);
   escribirLS(FOTOS_KEY, fotos);
   escribirLS(RECUERDOS_KEY, recuerdos);
+  escribirLS(CORR_KEY, correcciones);
   escribirLS(ENTRENOS_KEY, entrenos);
   escribirLS(SYNC_KEY, { borrados: [...borrados], entrenosFecha });
 }
@@ -555,6 +574,7 @@ function mezclar(nube) {
   manuales = mezclarLista(nube.partidos, manuales);
   fotos = mezclarLista(nube.fotos, fotos);
   recuerdos = mezclarLista(nube.recuerdos, recuerdos);
+  correcciones = mezclarLista(nube.correcciones, correcciones);
   if (Array.isArray(nube.entrenos) && (nube.entrenosFecha || '') > (entrenosFecha || '')) {
     entrenos = nube.entrenos; entrenosFecha = nube.entrenosFecha;
   }
@@ -582,13 +602,13 @@ function guardar() {
       const { sha, datos } = await leerNube();
       mezclar(datos);
       const limpia = (l) => l.map(({ subido, ...m }) => m);
-      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos) };
+      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos), correcciones: limpia(correcciones) };
       const r = await api(RUTA_NUBE, {
         method: 'PUT', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: 'Datos a mano desde la app', content: b64(JSON.stringify(contenido, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
       });
       if (r.ok) { borrados.clear(); const marca = (l) => l.map((m) => ({ ...m, subido: true }));
-        manuales = marca(manuales); fotos = marca(fotos); recuerdos = marca(recuerdos); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
+        manuales = marca(manuales); fotos = marca(fotos); recuerdos = marca(recuerdos); correcciones = marca(correcciones); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
       if (r.status !== 409 && r.status !== 422) throw new Error('GitHub ' + r.status);
     }
     throw new Error('conflicto');
@@ -862,6 +882,63 @@ document.addEventListener('click', async (e) => {
     }
     guardar(); render();
   }
+});
+
+// ---------- Editar torneos y partidos ----------
+const dlgEd = $('#dlg-editar');
+let editandoId = null, valoresIniciales = {};
+const todosTorneos = () => [...torneosDe('federado'), ...torneosDe('otros')];
+function abrirEditor(tipo, ref) {
+  const f = dlgEd.querySelector('form');
+  f.reset();
+  f.querySelectorAll('[data-para]').forEach((el) => { el.hidden = el.dataset.para !== tipo; });
+  let original;
+  if (tipo === 'torneo') {
+    const t = todosTorneos().find((x) => x.id === ref); if (!t) return;
+    editandoId = 'T:' + t.id; original = t;
+    f.nombre.value = t.nombre || '';
+    f.tipo.value = esFederado(t) ? tipoTorneo(t) : '';
+    f.tipo.closest('label').hidden = !esFederado(t);
+    f.inicio.value = (t.fechaInicio || '').length === 7 ? t.fechaInicio + '-01' : (t.fechaInicio || '').slice(0, 10);
+    f.fin.value = (t.fechaFin || '').length === 7 ? t.fechaFin + '-01' : (t.fechaFin || '').slice(0, 10);
+    f.sede.value = t.sede || '';
+    dlgEd.querySelector('h2').textContent = 'Editar torneo';
+  } else {
+    const p = [...partidosDe('federado'), ...partidosDe('otros')].find((x) => x.clave === ref); if (!p) return;
+    editandoId = 'P:' + p.clave; original = p;
+    f.fecha.value = (p.fecha || '').length === 7 ? p.fecha + '-01' : (p.fecha || '').slice(0, 10);
+    f.ronda.value = p.ronda || ''; f.rival.value = p.rival || ''; f.resultado.value = p.resultado || '';
+    f.ganado.checked = !!p.ganado;
+    dlgEd.querySelector('h2').textContent = 'Editar partido';
+  }
+  // Lo que muestra el formulario al abrir, para guardar solo lo cambiado
+  valoresIniciales = editandoId.startsWith('T:')
+    ? { nombre: f.nombre.value, tipo: f.tipo.value, fechaInicio: f.inicio.value, fechaFin: f.fin.value, sede: f.sede.value }
+    : { fecha: f.fecha.value, ronda: f.ronda.value, rival: f.rival.value, resultado: f.resultado.value, ganado: f.ganado.checked };
+  dlgEd.querySelector('#restaurar').hidden = !correcciones.some((c) => c.id === editandoId);
+  dlgEd.showModal();
+}
+dlgEd.addEventListener('close', () => {
+  const v = dlgEd.returnValue;
+  if (v === 'restaurar') {
+    borrados.add(editandoId); correcciones = correcciones.filter((c) => c.id !== editandoId); guardar(); render(); return;
+  }
+  if (v !== 'ok') return;
+  const f = dlgEd.querySelector('form');
+  const c = editandoId.startsWith('T:')
+    ? { nombre: f.nombre.value.trim(), ...(f.tipo.closest('label').hidden ? {} : { tipo: f.tipo.value }), fechaInicio: f.inicio.value, fechaFin: f.fin.value || f.inicio.value, sede: f.sede.value.trim() || undefined }
+    : { fecha: f.fecha.value, ronda: f.ronda.value.trim(), rival: f.rival.value.trim(), resultado: f.resultado.value.trim() || undefined, ganado: f.resultado.value.trim() ? f.ganado.checked : undefined };
+  // Solo se guarda lo que de verdad ha cambiado (p. ej. no inventa un día si solo se conocía el mes)
+  for (const k of Object.keys(c)) if (c[k] === undefined || c[k] === '' || c[k] === valoresIniciales[k]) delete c[k];
+  const previa = correcciones.find((x) => x.id === editandoId);
+  if (!Object.keys(c).length && !previa) return;
+  correcciones = [...correcciones.filter((x) => x.id !== editandoId), { ...(previa || {}), id: editandoId, ...c }];
+  guardar(); render();
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b?.dataset.editarTorneo) abrirEditor('torneo', b.dataset.editarTorneo);
+  else if (b?.dataset.editarPartido) abrirEditor('partido', b.dataset.editarPartido);
 });
 
 // ---------- Arranque ----------
