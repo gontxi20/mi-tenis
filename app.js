@@ -61,6 +61,22 @@ function partidosDe(seccion) {
   return torneosDe(seccion).flatMap((t) => t.partidos.map((p) => ({ ...p, torneo: t.nombre, competicion: t.competicion || t.categoria })));
 }
 
+// Tipo de torneo federado (colores como en el Excel)
+const TIPOS = {
+  REG: 'Federado', CAMP: 'Cto. Bizkaia/Euskadi', IBP: 'IBP', ITF: 'ITF', CHG: 'Challenger', ATP: 'ATP',
+};
+function tipoTorneo(t) {
+  if (t.tipo && TIPOS[t.tipo]) return t.tipo;
+  const n = t.nombre || '';
+  if (/challenger/i.test(n)) return 'CHG';
+  if (/\bATP\b/.test(n)) return 'ATP';
+  if (/\bITF\b|\bM(15|25)\b|futures/i.test(n)) return 'ITF';
+  if (/\bIBP\b/i.test(n)) return 'IBP';
+  if (/(campeonato|cto\.?)\s+(de\s+)?(bizkaia|vizcaya|euskadi)|masters bizkaia/i.test(n)) return 'CAMP';
+  return 'REG';
+}
+const leyendaTipos = () => `<div class="leyenda">${Object.entries(TIPOS).map(([k, v]) => `<span class="tt tt-${k}">${v}</span>`).join('')}</div>`;
+
 // Campeón: ganó el partido de la final
 const esCampeon = (t) => t.partidos.some((p) => /^(f|final)$/i.test((p.ronda || '').trim()) && p.ganado);
 const esFinalista = (t) => t.partidos.some((p) => /^(f|final)$/i.test((p.ronda || '').trim()) && jugado(p) && !p.ganado);
@@ -79,12 +95,14 @@ function htmlPartido(p, mostrarTorneo = false) {
 }
 
 function htmlTorneo(t) {
-  const etiqueta = t.competicion || t.categoria;
+  const fed = !t.competicion && !t.manual || t.competicion === 'Federado';
+  const tipo = fed ? tipoTorneo(t) : null;
+  const etiqueta = fed ? null : t.competicion || t.categoria;
   const lugar = [t.sede, fFecha(t.fechaInicio) + (t.fechaFin && t.fechaFin !== t.fechaInicio ? ' – ' + fFecha(t.fechaFin) : '')].filter(Boolean).join(' · ');
   const puntos = t.puntosGanados ? `<span class="badge">+${String(t.puntosGanados).replace('.', ',')} pts</span>` : '';
   const campeon = esCampeon(t) ? `<span class="badge oro">🏆 Campeón</span>` : '';
-  return `<div class="card">
-    <div>${campeon}${etiqueta ? `<span class="badge">${esc(etiqueta)}</span>` : ''}${puntos}</div>
+  return `<div class="card${tipo ? ' tc tc-' + tipo : ''}">
+    <div>${tipo ? `<span class="tt tt-${tipo}">${TIPOS[tipo]}</span>` : ''}${campeon}${etiqueta ? `<span class="badge">${esc(etiqueta)}</span>` : ''}${puntos}</div>
     <h3>${esc(t.nombre)}</h3>
     <div class="meta">${esc(lugar)}</div>
     ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
@@ -112,6 +130,7 @@ function vistaProximos() {
     h += `<h2 class="sec-t">Siguiente partido</h2><div class="card">${htmlPartido(siguientes[0], true)}</div>`;
   }
   h += `<h2 class="sec-t">Torneos en curso y próximos</h2>`;
+  if (estado.seccion === 'federado' && ts.length) h += leyendaTipos();
   h += ts.length ? ts.map(htmlTorneo).join('') : `<div class="vacio">No hay torneos próximos.</div>`;
   return h;
 }
@@ -120,9 +139,10 @@ function vistaHistorico() {
   const ts = torneosDe(estado.seccion).filter((t) => !t.esProximo)
     .sort((a, b) => (b.fechaInicio || '').localeCompare(a.fechaInicio || ''));
   if (!ts.length) return `<div class="vacio">Aún no hay torneos terminados.</div>`;
+  const ley = estado.seccion === 'federado' ? leyendaTipos() : '';
   const porAnio = {};
   for (const t of ts) (porAnio[(t.fechaInicio || '????').slice(0, 4)] ||= []).push(t);
-  return Object.keys(porAnio).sort().reverse()
+  return ley + Object.keys(porAnio).sort().reverse()
     .map((a) => `<h2 class="sec-t">${a}</h2>` + porAnio[a].map(htmlTorneo).join('')).join('');
 }
 

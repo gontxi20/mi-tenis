@@ -145,3 +145,14 @@ button.kpi.pulsable .l { color: var(--brand); font-weight: 600; }
 .atras { border: 0; background: none; color: var(--brand); padding: 0 0 4px; font-weight: 600; font-size: 16px; }
 
 .card a { color: var(--brand); font-weight: 600; text-decoration: none; }
+
+/* Tipos de torneo federado */
+:root { --REG: #8a958f; --CAMP: #0aa5b8; --IBP: #3f9d4b; --ITF: #2f6fd6; --CHG: #e07a1f; --ATP: #8a4fd0; }
+.card.tc { border-left: 5px solid var(--tcol); }
+.tc-REG { --tcol: var(--REG); } .tc-CAMP { --tcol: var(--CAMP); } .tc-IBP { --tcol: var(--IBP); }
+.tc-ITF { --tcol: var(--ITF); } .tc-CHG { --tcol: var(--CHG); } .tc-ATP { --tcol: var(--ATP); }
+.tt { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin: 0 6px 4px 0; color: #fff; }
+.tt-REG { background: var(--REG); } .tt-CAMP { background: var(--CAMP); } .tt-IBP { background: var(--IBP); }
+.tt-ITF { background: var(--ITF); } .tt-CHG { background: var(--CHG); } .tt-ATP { background: var(--ATP); }
+.leyenda { display: flex; flex-wrap: wrap; margin: 0 0 6px; }
+.leyenda .tt { font-size: 11px; font-weight: 600; }
