@@ -76,6 +76,25 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-nube">
+    <form method="dialog">
+      <h2>Guardar en la nube</h2>
+      <div class="meta">Lo que apuntas a mano (partidos y entrenos) se guarda solo en tu GitHub, en el repo mi-tenis, y lo ves desde cualquier móvil. La llave se queda solo en este móvil.</div>
+      <ol class="meta pasos">
+        <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">crear llave en GitHub</a>.</li>
+        <li>Nombre: "Mi Tenis". Caducidad: la que quieras (por ejemplo, 1 año).</li>
+        <li>Repository access: "Only select repositories" › mi-tenis.</li>
+        <li>Permissions › Contents: "Read and write". Pulsa "Generate token" y cópiala.</li>
+      </ol>
+      <label>Pega aquí la llave <input name="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <div class="acciones">
+        <button value="quitar" formnovalidate class="sec" id="quitar-llave">Quitar llave</button>
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Conectar</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Cache para abrir la app sin conexión. Los datos se piden siempre a la red primero.
-const CACHE = 'mitenis-v11';
+const CACHE = 'mitenis-v12';
 const APP = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -9,7 +9,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     // no-cache: siempre pregunta al servidor si hay versión nueva (GitHub Pages pone 10 min de caché)
     fetch(e.request, { cache: 'no-cache' })

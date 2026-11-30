@@ -380,7 +380,8 @@ function vistaH2H() {
 const VISTAS = { proximos: vistaProximos, historico: vistaHistorico, ranking: vistaRanking, stats: vistaStats, h2h: vistaH2H };
 
 function pie() {
-  return `<div class="pie">
+  setTimeout(pintarNube);
+  return `<div class="pie"><button id="nube" class="nube"></button>
     <button data-accion="exportar">Exportar mis datos (partidos a mano y entrenos)</button>
     <button data-accion="importar">Importar</button>
   </div>`;
@@ -405,7 +406,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.metrica) { estado.metricaRanking = b.dataset.metrica; render(); }
   else if ('rival' in b.dataset) { estado.rivalAbierto = b.dataset.rival || null; render(); window.scrollTo(0, 0); }
   else if (b.dataset.borrar) {
-    if (confirm('¿Borrar este partido?')) { manuales = manuales.filter((m) => m.id !== b.dataset.borrar); escribirLS(MANUAL_KEY, manuales); render(); }
+    if (confirm('¿Borrar este partido?')) { borrados.add(b.dataset.borrar); manuales = manuales.filter((m) => m.id !== b.dataset.borrar); guardar(); render(); }
   }
   else if (b.dataset.accion === 'exportar') exportar();
   else if (b.dataset.accion === 'entrenos') abrirEntrenos();
@@ -444,7 +445,7 @@ dlg.addEventListener('close', () => {
     resultado: f.resultado.value.trim() || undefined,
     ganado: f.resultado.value.trim() ? f.ganado.checked : undefined,
   });
-  escribirLS(MANUAL_KEY, manuales);
+  guardar();
   estado.seccion = f.seccion.value;
   render();
 });
@@ -476,7 +477,8 @@ dlgE.addEventListener('close', () => {
     id: f.dataset.id, dia: +f.querySelector('[name=dia]').value, inicio: f.querySelector('[name=inicio]').value,
     fin: f.querySelector('[name=fin]').value, nombre: f.querySelector('[name=nombre]').value.trim() || 'Entreno',
   })).filter((e) => e.inicio);
-  escribirLS(ENTRENOS_KEY, entrenos);
+  entrenosFecha = new Date().toISOString();
+  guardar();
   render();
 });
 
@@ -494,19 +496,119 @@ function importar() {
     try {
       const j = JSON.parse(await inp.files[0].text());
       const nuevos = Array.isArray(j) ? j : j.partidos || [];
-      if (Array.isArray(j.entrenos)) { entrenos = j.entrenos; escribirLS(ENTRENOS_KEY, entrenos); }
+      if (Array.isArray(j.entrenos)) { entrenos = j.entrenos; entrenosFecha = new Date().toISOString(); }
       const ids = new Set(manuales.map((m) => m.id));
       manuales.push(...nuevos.filter((m) => !ids.has(m.id)));
-      escribirLS(MANUAL_KEY, manuales); render();
+      guardar(); render();
     } catch { alert('No se pudo leer el archivo.'); }
   };
   inp.click();
 }
 
+// ---------- Guardado en la nube (data/manual.json del repo) ----------
+// La llave de GitHub vive solo en este móvil (localStorage); nunca en el repo.
+const REPO = 'gontxi20/mi-tenis', RUTA_NUBE = 'data/manual.json';
+const TOKEN_KEY = 'mitenis.token', SYNC_KEY = 'mitenis.sync.v1';
+const sync = leerLS(SYNC_KEY, { borrados: [], entrenosFecha: '' });
+const borrados = new Set(sync.borrados);
+let entrenosFecha = sync.entrenosFecha;
+let estadoNube = ''; // '', 'ok', 'subiendo', 'error'
+const token = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
+const b64 = (txt) => btoa(String.fromCharCode(...new TextEncoder().encode(txt)));
+const deB64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, '')), (c) => c.charCodeAt(0)));
+const api = (ruta, opts = {}) => fetch(`https://api.github.com/repos/${REPO}/contents/${ruta}`, {
+  ...opts, cache: 'no-store',
+  headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token()}`, ...(opts.headers || {}) },
+});
+
+function guardarLocal() {
+  escribirLS(MANUAL_KEY, manuales);
+  escribirLS(ENTRENOS_KEY, entrenos);
+  escribirLS(SYNC_KEY, { borrados: [...borrados], entrenosFecha });
+}
+
+// Junta lo de la nube con lo de este móvil: no se pierde nada de ninguno de los dos
+function mezclar(nube) {
+  const porId = new Map();
+  const enNube = new Set((nube.partidos || []).map((m) => m.id));
+  // Un partido que ya se subió y ya no está en la nube se borró desde otro móvil
+  const locales = nube.partidos ? manuales.filter((m) => !m.subido || enNube.has(m.id)) : manuales;
+  for (const m of [...(nube.partidos || []), ...locales]) if (!borrados.has(m.id)) porId.set(m.id, m);
+  manuales = [...porId.values()];
+  if (Array.isArray(nube.entrenos) && (nube.entrenosFecha || '') > (entrenosFecha || '')) {
+    entrenos = nube.entrenos; entrenosFecha = nube.entrenosFecha;
+  }
+}
+
+async function leerNube() {
+  if (token()) {
+    const r = await api(RUTA_NUBE);
+    if (r.status === 404) return { sha: null, datos: {} };
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const j = await r.json();
+    return { sha: j.sha, datos: JSON.parse(deB64(j.content)) };
+  }
+  const r = await fetch(RUTA_NUBE, { cache: 'no-cache' });
+  return { sha: null, datos: r.ok ? await r.json() : {} };
+}
+
+let subida = Promise.resolve();
+function guardar() {
+  guardarLocal();
+  if (!token()) return;
+  estadoNube = 'subiendo'; pintarNube();
+  subida = subida.then(async () => {
+    for (let intento = 0; intento < 3; intento++) {
+      const { sha, datos } = await leerNube();
+      mezclar(datos);
+      const contenido = { partidos: manuales.map(({ subido, ...m }) => m), entrenos, entrenosFecha };
+      const r = await api(RUTA_NUBE, {
+        method: 'PUT', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ message: 'Datos a mano desde la app', content: b64(JSON.stringify(contenido, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
+      });
+      if (r.ok) { borrados.clear(); manuales = manuales.map((m) => ({ ...m, subido: true })); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
+      if (r.status !== 409 && r.status !== 422) throw new Error('GitHub ' + r.status);
+    }
+    throw new Error('conflicto');
+  }).catch(() => { estadoNube = 'error'; pintarNube(); });
+}
+
+function pintarNube() {
+  const el = $('#nube');
+  if (!el) return;
+  el.textContent = !token() ? 'Solo en este móvil · Guardar en la nube'
+    : { subiendo: 'Guardando en la nube…', error: '⚠️ No se pudo guardar en la nube · Reintentar', ok: '☁️ Guardado en la nube' }[estadoNube] || '☁️ Guardado en la nube';
+}
+
+const dlgN = $('#dlg-nube');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#nube');
+  if (!b) return;
+  if (token() && estadoNube === 'error') { guardar(); return; }
+  dlgN.querySelector('[name=token]').value = '';
+  dlgN.querySelector('#quitar-llave').hidden = !token();
+  dlgN.showModal();
+});
+dlgN.addEventListener('close', async () => {
+  if (dlgN.returnValue === 'quitar') { try { localStorage.removeItem(TOKEN_KEY); } catch {} estadoNube = ''; render(); return; }
+  if (dlgN.returnValue !== 'ok') return;
+  const t = dlgN.querySelector('[name=token]').value.trim();
+  if (!t) return;
+  try { localStorage.setItem(TOKEN_KEY, t); } catch {}
+  const r = await api(RUTA_NUBE).catch(() => null);
+  if (!r || (r.status !== 200 && r.status !== 404)) {
+    try { localStorage.removeItem(TOKEN_KEY); } catch {}
+    alert('GitHub no acepta esa llave. Revisa que tenga acceso a mi-tenis con permiso de escritura en Contents.');
+    return;
+  }
+  guardar(); render();
+});
+
 // ---------- Arranque ----------
 async function cargar() {
   const get = (n) => fetch(`data/${n}.json`, { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({ torneos: [], ranking: [] }));
   [estado.datos.federado, estado.datos.otros] = await Promise.all([get('federado'), get('otros')]);
+  try { mezclar((await leerNube()).datos); guardarLocal(); } catch { /* sin conexión: se usa lo del móvil */ }
   render();
 }
 cargar();

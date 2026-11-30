@@ -1,0 +1,5 @@
+{
+  "partidos": [],
+  "entrenos": [{ "id": "e1", "dia": 4, "inicio": "19:00", "fin": "21:00", "nombre": "Entreno oficial" }],
+  "entrenosFecha": ""
+}
