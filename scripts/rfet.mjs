@@ -200,6 +200,7 @@ async function main() {
             id: `rfet-insc-${c.id_competicion}`, origen: 'rfet-insc', nombre: titulo(c.nombre_competicion),
             fechaInicio: c.fecha_inicio, fechaFin: c.fecha_fin, estado: 'proximo', categoria: c.edad,
             enlace: `https://resultadostenis.isquad.es/1/campeonato/${c.id_campeonato}`, partidos: [],
+            ...(c.inscripcion?.fecha_cuadro ? { cuadroPublicado: c.inscripcion.fecha_cuadro.replace(' ', 'T') } : {}),
           }));
         estado.inscripciones = 'ok';
       } catch (e) {

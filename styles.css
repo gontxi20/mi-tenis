@@ -156,3 +156,5 @@ button.kpi.pulsable .l { color: var(--brand); font-weight: 600; }
 .tt-ITF { background: var(--ITF); } .tt-CHG { background: var(--CHG); } .tt-ATP { background: var(--ATP); }
 .leyenda { display: flex; flex-wrap: wrap; margin: 0 0 6px; }
 .leyenda .tt { font-size: 11px; font-weight: 600; }
+.aviso { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #fff4d6; color: #7a5200; font-size: 0.85rem; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .aviso { background: #3a2f12; color: #ffd98a; } }

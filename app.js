@@ -106,6 +106,7 @@ function htmlTorneo(t) {
     <h3>${esc(t.nombre)}</h3>
     <div class="meta">${esc(lugar)}</div>
     ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
+    ${t.cuadroPublicado && t.esProximo ? `<div class="aviso">📋 Cuadro publicado el ${esc(fFecha(t.cuadroPublicado))}: mira tu día y hora</div>` : ''}
     ${t.enlace ? `<div class="meta"><a href="${esc(t.enlace)}" target="_blank" rel="noopener">Ver cuadro y orden de juego ›</a></div>` : ''}
     ${t.partidos.length ? `<div style="margin-top:8px">${t.partidos.map((p) => htmlPartido(p)).join('')}</div>` : '<div class="meta" style="margin-top:8px">Sin partidos todavía</div>'}
   </div>`;

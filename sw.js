@@ -1,5 +1,5 @@
 // Cache para abrir la app sin conexión. Los datos se piden siempre a la red primero.
-const CACHE = 'mitenis-v5';
+const CACHE = 'mitenis-v6';
 const APP = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
