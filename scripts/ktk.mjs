@@ -82,6 +82,75 @@ async function leerPendientes() {
   }).filter(Boolean);
 }
 
+// ---------- Cuadros (gs.php): el rival real de un partido pendiente ----------
+// La lista de pendientes de KTK (schedule.php) no se actualiza cuando se resuelve el cruce
+// previo ("Gio / Udakorn"); el cuadro sí. Cada ronda empieza por "Fecha Límite: DD-MM-YYYY".
+export function leerCuadro(html) {
+  return html.split(/Fecha L(?:í|&iacute;|i)mite:/).slice(1).map((sec) => {
+    const limite = (sec.match(/^\s*(?:<[^>]+>\s*)*(\d\d)-(\d\d)-(\d{4})/) || []);
+    const jugadores = [...sec.matchAll(/<div style="([^"]*)">\s*(?:<span[^>]*><\/span>\s*)?<a href="user_details\.php\?id=\d+">(?:<span[^>]*>)?([^<]+)/g)]
+      .map((m) => ({ nombre: sinTags(m[2]), gano: /#5E1919/i.test(m[1]) && !/opacity:\s*0?\.4/.test(m[1]) }));
+    return { limite: limite[3] ? `${limite[3]}-${limite[2]}-${limite[1]}` : '', jugadores };
+  });
+}
+
+function indiceRonda(ronda, total) {
+  const desdeFinal = { F: 1, SF: 2, QF: 3 }[ronda];
+  if (desdeFinal) return total - desdeFinal;
+  const n = ronda.match(/^(\d+)R$/);
+  return n ? +n[1] - 1 : -1;
+}
+
+// Devuelve { rival, fechaLimite } del partido de `yo` en esa ronda, o null si no se puede saber
+export function rivalEnCuadro(rondas, ronda, yo) {
+  const k = indiceRonda(ronda, rondas.length);
+  if (k < 0 || k >= rondas.length) return null;
+  const fechaLimite = rondas[k].limite;
+  const pos = (lista) => lista.findIndex((j) => j.nombre.toLowerCase() === yo.toLowerCase());
+  if (k === 0) {
+    const i = pos(rondas[0].jugadores);
+    const r = i >= 0 && rondas[0].jugadores[i ^ 1];
+    return r ? { rival: r.nombre, fechaLimite } : null;
+  }
+  // El rival sale del otro partido de mi lado del cuadro en la ronda anterior
+  const prev = rondas[k - 1].jugadores;
+  const i = pos(prev);
+  if (i < 0) return null;
+  const otro = ((i >> 1) ^ 1) * 2;
+  const [a, b] = [prev[otro], prev[otro + 1]];
+  if (!a || !b) return null;
+  const ganador = [a, b].find((j) => j.gano);
+  return { rival: ganador ? ganador.nombre : `${a.nombre} / ${b.nombre}`, fechaLimite };
+}
+
+async function cuadrosPorTorneo() {
+  const h = await (await pedir('/gs.php')).text();
+  const ids = [...new Set([...h.matchAll(/gs\.php\?gs=(\d+)/g)].map((m) => +m[1]))].sort((a, b) => b - a).slice(0, 12);
+  const mapa = {};
+  for (const id of ids) {
+    const html = await (await pedir(`/gs.php?gs=${id}`)).text();
+    const texto = sinTags(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')).replace(/\s+/g, ' ');
+    for (const [cod, nombre] of Object.entries(NOMBRES)) {
+      const m = texto.match(new RegExp(`(?:^|[^\\w])${nombre} (\\d{4})(?![\\w])`));
+      if (m && !mapa[`${cod} ${m[1]}`]) { mapa[`${cod} ${m[1]}`] = html; break; }
+    }
+  }
+  return mapa;
+}
+
+// Corrige el rival (y añade la fecha límite) de los pendientes de cuadro con lo que dice el cuadro
+async function corregirPendientes(pendientes, yo) {
+  if (!pendientes.some((p) => /^\S+ \d{4} \S+$/.test(p.track))) return pendientes;
+  let cuadros;
+  try { cuadros = await cuadrosPorTorneo(); } catch (e) { console.log(`::warning title=KTK::No se pudieron leer los cuadros: ${e.message}`); return pendientes; }
+  return pendientes.map((p) => {
+    const [cod, anio, ronda] = p.track.split(/\s+/);
+    const html = cuadros[`${cod} ${anio}`];
+    const r = html && ronda && rivalEnCuadro(leerCuadro(html), ronda, yo);
+    return r ? { ...p, rival: r.rival, ...(r.fechaLimite ? { fechaLimite: r.fechaLimite } : {}) } : p;
+  });
+}
+
 // ---------- Conversión al formato de la app ----------
 export function marcador(s) {
   const wo = /\(WO\)/i.test(s);
@@ -123,7 +192,7 @@ export function construir(filas, pendientes, ranking, previo, hoy = new Date()) 
     // Ya jugado: en un cuadro, misma ronda; en una jornada de liga, mismo rival
     const esLiga = id.startsWith('ktk-j');
     if (t.partidos.some((x) => x.ronda === ronda && (!esLiga || x.rival === p.rival))) continue;
-    t.partidos.push({ fecha: '', ronda, rival: p.rival });
+    t.partidos.push({ fecha: '', ronda, rival: p.rival, ...(p.fechaLimite ? { fechaLimite: p.fechaLimite } : {}) });
     t.estado = 'proximo';
     torneos.set(id, t);
   }
@@ -150,7 +219,9 @@ async function main() {
   let filas, pendientes, ranking;
   if (process.argv.includes('--fixture')) {
     filas = JSON.parse(await readFile(new URL('./fixtures/ktk-partidos.json', import.meta.url), 'utf8'));
-    pendientes = [{ rival: 'Gio / Udakorn', track: 'USO 2026 SF' }, { rival: 'Flo', track: 'TO 2026 1R' }];
+    const cuadro = leerCuadro(await readFile(new URL('./fixtures/ktk-cuadro.html', import.meta.url), 'utf8'));
+    pendientes = [{ rival: 'Gio / Udakorn', track: 'USO 2026 SF' }, { rival: 'Flo', track: 'TO 2026 1R' }]
+      .map((p) => { const r = p.track.startsWith('USO') && rivalEnCuadro(cuadro, 'SF', 'Gonabadiaurresti'); return r ? { ...p, ...r } : p; });
     ranking = { posicion: 6, puntos: 4060 };
   } else {
     const { KTK_USER, KTK_PASS } = process.env;
@@ -158,8 +229,9 @@ async function main() {
     await login(KTK_USER.trim(), KTK_PASS.trim());
     filas = await leerPartidos();
     if (!filas.length) throw new Error('KTK: no se leyó ningún partido (¿ha cambiado la web?)');
-    pendientes = await leerPendientes();
-    ranking = await leerRanking(process.env.KTK_NOMBRE || KTK_USER);
+    const yo = process.env.KTK_NOMBRE || KTK_USER;
+    pendientes = await corregirPendientes(await leerPendientes(), yo);
+    ranking = await leerRanking(yo);
   }
   const datos = construir(filas, pendientes, ranking, previo);
   await writeFile(RUTA, JSON.stringify(datos, null, 2) + '\n');

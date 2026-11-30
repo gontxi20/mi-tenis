@@ -85,7 +85,7 @@ const esFinalista = (t) => t.partidos.some((p) => /^(f|final)$/i.test((p.ronda |
 function htmlPartido(p, mostrarTorneo = false) {
   const cls = !jugado(p) ? 'p' : p.ganado ? 'w' : 'l';
   const letra = !jugado(p) ? '·' : p.ganado ? 'V' : 'D';
-  const sub = [mostrarTorneo ? p.torneo : null, p.ronda, fFecha(p.fecha, !jugado(p)), p.pista, p.rankingRival ? `rk ${p.rankingRival}` : null].filter(Boolean).join(' · ');
+  const sub = [mostrarTorneo ? p.torneo : null, p.ronda, fFecha(p.fecha, !jugado(p)), !p.fecha && p.fechaLimite ? `jugar antes del ${fFecha(p.fechaLimite)}` : null, p.pista, p.rankingRival ? `rk ${p.rankingRival}` : null].filter(Boolean).join(' · ');
   return `<div class="partido">
     <span class="wl ${cls}" aria-label="${!jugado(p) ? 'Pendiente' : p.ganado ? 'Victoria' : 'Derrota'}">${letra}</span>
     <div class="info"><div class="rival">${esc(p.rival)}</div><div class="meta">${esc(sub)}</div>
