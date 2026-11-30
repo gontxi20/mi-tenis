@@ -183,7 +183,7 @@ async function main() {
         estado.inscripciones = 'ok';
       } catch (e) {
         estado.inscripciones = e.message;
-        console.error(e.message);
+        console.log(`::warning title=RFET inscripciones::${e.message}`);
       }
     }
   }
@@ -200,7 +200,7 @@ async function main() {
     torneos: [...excel.map((t) => ({ ...t, oculto: !excelSinPareja.some((x) => x.id === t.id) })), ...jugados, ...inscritos, ...manualesOtros],
   };
   await writeFile(RUTA, JSON.stringify(datos, null, 2) + '\n');
-  console.log(`RFET: ranking ${ranking.length} meses, ${jugados.length} torneos jugados, ${inscritos.length} inscritos, ${excelSinPareja.length} del Excel sin pareja`);
+  console.log(`::notice title=RFET::ranking ${ranking.length} meses, ${jugados.length} torneos jugados, ${inscritos.length} inscritos, ${excelSinPareja.length} del Excel sin pareja`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(`::error title=RFET::${e.message}`); process.exit(1); });

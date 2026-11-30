@@ -30,8 +30,10 @@ async function login(user, pass) {
     headers: { 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8', 'x-requested-with': 'XMLHttpRequest' },
     body: new URLSearchParams({ login: '1', user, passwrd: pass }),
   });
-  const j = await r.json().catch(() => ({}));
-  if (j.info !== 'OK') throw new Error('KTK: no se pudo iniciar sesión');
+  const texto = await r.text();
+  let j = {};
+  try { j = JSON.parse(texto); } catch { /* no es JSON */ }
+  if (j.info !== 'OK') throw new Error(`KTK: no se pudo iniciar sesión (HTTP ${r.status}, respuesta: ${String(j.info ?? texto).replace(/<[^>]+>/g, ' ').trim().slice(0, 120)})`);
 }
 
 const sinTags = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').trim();
@@ -158,7 +160,7 @@ async function main() {
   }
   const datos = construir(filas, pendientes, ranking, previo);
   await writeFile(RUTA, JSON.stringify(datos, null, 2) + '\n');
-  console.log(`KTK: ${filas.length} partidos, ${pendientes.length} pendientes, ranking ${ranking ? '#' + ranking.posicion : 'no encontrado'}`);
+  console.log(`::notice title=KTK::${filas.length} partidos, ${pendientes.length} pendientes, ranking ${ranking ? '#' + ranking.posicion : 'no encontrado'}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(`::error title=KTK::${e.message}`); process.exit(1); });
