@@ -255,26 +255,54 @@ function puntosADefender() {
     .filter((x) => x.caen >= hoyIso)
     .sort((a, b) => a.caen.localeCompare(b.caen));
 }
+// Calendario mensual: en rojo los días en que caen puntos; en verde los torneos que juegas
 function htmlDefender() {
   const lista = puntosADefender();
   if (!lista.length) return '';
-  const total = lista.reduce((s, x) => s + x.puntos, 0);
-  const actual = (estado.datos.federado?.ranking || []).at(-1)?.puntos;
   const num = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
-  const porMes = new Map();
-  for (const x of lista) { const m = x.caen.slice(0, 7); if (!porMes.has(m)) porMes.set(m, []); porMes.get(m).push(x); }
-  let quedan = actual ?? total;
-  const meses = [...porMes].map(([m, xs]) => {
-    const sum = xs.reduce((s, x) => s + x.puntos, 0);
-    quedan -= sum;
-    const nombreMes = new Date(m + '-15').toLocaleString('es-ES', { month: 'long', year: 'numeric' });
-    return `<div class="def-mes"><div class="def-cab"><span>${esc(nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1))}</span><span class="def-pts">−${num(sum)}</span></div>
-      ${xs.map((x) => `<div class="def-fila"><span class="def-dia">${esc(fCorta(x.caen))}</span><span class="def-t">${esc(x.t.nombre)}</span><span class="def-p">${num(x.puntos)}</span></div>`).join('')}
-      ${actual != null ? `<div class="meta def-resto">Si no sumas nada nuevo: ${num(Math.max(0, quedan))} pts</div>` : ''}</div>`;
-  }).join('');
-  return `<details class="card plegable defender"><summary><div class="sum-main"><div class="sum-t">🛡️ Puntos a defender</div>
-    <div class="meta">${num(total)} pts en los próximos 12 meses${lista[0] ? ` · próximos: ${num(lista[0].puntos)} el ${esc(fCorta(lista[0].caen))}` : ''}</div></div></summary>
-    <div class="det"><div class="meta" style="margin-bottom:8px">Como en la ATP: los puntos de cada torneo cuentan 12 meses. Esta es la fecha aproximada en la que caen si no los vuelves a sumar.</div>${meses}</div></details>`;
+  const total = lista.reduce((s, x) => s + x.puntos, 0);
+  const hoyIso = isoLocal(hoy());
+  const mes = estado.mesDef || hoyIso.slice(0, 7);
+  const [y, m] = mes.split('-').map(Number);
+  const caen = new Map(), juega = new Map();
+  for (const x of lista) { if (!caen.has(x.caen)) caen.set(x.caen, []); caen.get(x.caen).push(x); }
+  for (const t of torneosDe('federado').filter((t) => t.esProximo && t.fechaInicio?.length === 10)) {
+    for (let d = new Date(t.fechaInicio + 'T12:00'); isoLocal(d) <= (t.fechaFin || t.fechaInicio); d.setDate(d.getDate() + 1)) {
+      const k = isoLocal(d); if (!juega.has(k)) juega.set(k, []); juega.get(k).push(t);
+    }
+  }
+  const primero = new Date(y, m - 1, 1), dias = new Date(y, m, 0).getDate();
+  const hueco = (primero.getDay() + 6) % 7; // semana empieza en lunes
+  let celdas = '<div class="cal-dow">L</div><div class="cal-dow">M</div><div class="cal-dow">X</div><div class="cal-dow">J</div><div class="cal-dow">V</div><div class="cal-dow">S</div><div class="cal-dow">D</div>';
+  celdas += '<div></div>'.repeat(hueco);
+  for (let d = 1; d <= dias; d++) {
+    const k = `${mes}-${String(d).padStart(2, '0')}`;
+    const c = caen.get(k), jg = juega.get(k);
+    const pts = c ? c.reduce((s, x) => s + x.puntos, 0) : 0;
+    celdas += `<button class="cal-dia${k === hoyIso ? ' hoy' : ''}${c ? ' cae' : ''}${jg ? ' juega' : ''}${estado.diaDef === k ? ' sel' : ''}" data-dia-def="${k}">
+      <span>${d}</span>${c ? `<b>−${num(pts)}</b>` : ''}</button>`;
+  }
+  const delMes = lista.filter((x) => x.caen.startsWith(mes));
+  const sumMes = delMes.reduce((s, x) => s + x.puntos, 0);
+  const sel = estado.diaDef && estado.diaDef.startsWith(mes) ? estado.diaDef : null;
+  const detalle = sel
+    ? [...(caen.get(sel) || []).map((x) => `<div class="def-fila"><span class="pt cae"></span><span class="def-t">Caen ${num(x.puntos)} pts de ${esc(x.t.nombre)} (${esc(fCorta(x.t.fechaFin))})</span></div>`),
+       ...(juega.get(sel) || []).map((t) => `<div class="def-fila"><span class="pt juega"></span><span class="def-t">Juegas ${esc(t.nombre)}</span></div>`)].join('')
+      || '<div class="meta">Nada este día.</div>'
+    : delMes.map((x) => `<div class="def-fila"><span class="pt cae"></span><span class="def-dia">${esc(fCorta(x.caen))}</span><span class="def-t">${esc(x.t.nombre)}</span><span class="def-p">${num(x.puntos)}</span></div>`).join('')
+      || '<div class="meta">Este mes no caen puntos.</div>';
+  const nombreMes = primero.toLocaleString('es-ES', { month: 'long', year: 'numeric' });
+  const minMes = hoyIso.slice(0, 7), maxMes = lista.at(-1).caen.slice(0, 7);
+  return `<details class="card plegable defender"${estado.defAbierto ? ' open' : ''}><summary data-def-toggle><div class="sum-main"><div class="sum-t">🛡️ Puntos a defender</div>
+    <div class="meta">${num(total)} pts en 12 meses · próximos: ${num(lista[0].puntos)} el ${esc(fCorta(lista[0].caen))}</div></div></summary>
+    <div class="det">
+      <div class="cal-nav"><button class="mini" data-mes-def="-1"${mes <= minMes ? ' disabled' : ''}>‹</button>
+        <div><b>${esc(nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1))}</b>${sumMes ? `<span class="def-pts"> −${num(sumMes)} pts</span>` : ''}</div>
+        <button class="mini" data-mes-def="1"${mes >= maxMes ? ' disabled' : ''}>›</button></div>
+      <div class="cal">${celdas}</div>
+      <div class="cal-ley"><span><i class="pt cae"></i>Caen puntos</span><span><i class="pt juega"></i>Juegas torneo</span></div>
+      <div class="cal-det">${detalle}</div>
+    </div></details>`;
 }
 
 function vistaProximos() {
@@ -441,6 +469,19 @@ function vistaH2H() {
   <div class="card">${lista.map(([n, r]) => `<div class="fila"><button class="link" data-rival="${esc(n)}">${esc(n)}</button>
     <span class="score" style="color:${r.v > r.d ? 'var(--win)' : r.v < r.d ? 'var(--loss)' : 'inherit'}">${r.v}-${r.d}</span></div>`).join('')}</div>`;
 }
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mes-def], [data-dia-def], [data-def-toggle]');
+  if (!b) return;
+  if ('defToggle' in b.dataset) { estado.defAbierto = !b.closest('details').open; return; }
+  e.preventDefault();
+  if (b.dataset.mesDef) {
+    const [y, m] = (estado.mesDef || isoLocal(hoy()).slice(0, 7)).split('-').map(Number);
+    const d = new Date(y, m - 1 + +b.dataset.mesDef, 1);
+    estado.mesDef = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; estado.diaDef = null;
+  } else estado.diaDef = estado.diaDef === b.dataset.diaDef ? null : b.dataset.diaDef;
+  estado.defAbierto = true; render();
+});
 
 const VISTAS = { proximos: vistaProximos, historico: vistaHistorico, ranking: vistaRanking, stats: vistaStats, h2h: vistaH2H, recuerdos: vistaRecuerdos };
 
