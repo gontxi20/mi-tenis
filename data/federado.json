@@ -1,7 +1,8 @@
 {
-  "actualizado": "2026-11-30T15:18:26.048Z",
+  "actualizado": "2026-11-30T15:44:46.167Z",
   "estadoRevision": {
-    "fecha": "2026-11-30T15:18:26.043Z"
+    "fecha": "2026-11-30T15:44:45.345Z",
+    "ranking": "2026-10-31"
   },
   "ranking": [
     {
@@ -904,7 +905,7 @@
     {
       "id": "rfet-2026-07-18-xxxix-open-de-mendizorrotza-ibp-tenis-2026-1-1-000",
       "origen": "rfet",
-      "nombre": "XXXIX Open de Mendizorrotza IBP Tenis 2026 (1) 1.000",
+      "nombre": "XXXIX Open de Mendizorrotza IBP Tenis 2026 (1) 1.000",
       "fechaInicio": "2026-07-18",
       "fechaFin": "2026-07-25",
       "estado": "jugado",
@@ -973,7 +974,7 @@
     {
       "id": "rfet-2026-09-19-lv-memorial-jose-maria-ortega-pochin",
       "origen": "rfet",
-      "nombre": "LV Memorial José María Ortega Pochín",
+      "nombre": "LV Memorial José María Ortega pochín",
       "fechaInicio": "2026-09-19",
       "fechaFin": "2026-09-27",
       "estado": "jugado",
