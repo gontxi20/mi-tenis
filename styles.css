@@ -321,3 +321,8 @@ body.lectura [data-accion=restaurar-hitos], body.lectura .pie, body.lectura #dlg
 .pt.cae { background: var(--loss); } .pt.juega { background: var(--brand); }
 .cal-det { border-top: 1px solid var(--line); padding-top: 6px; }
 .cal-det .def-t { white-space: normal; }
+
+/* Stats federado */
+.destacado { background: linear-gradient(135deg, var(--brand-soft), var(--card)); }
+.dest-v { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: var(--brand); }
+.kpi .l { overflow-wrap: anywhere; }

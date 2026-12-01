@@ -410,6 +410,56 @@ function vistaGanados() {
 
 const plegable = (titulo, html) => `<details class="card plegable"><summary><div class="sum-main"><div class="sum-t">${esc(titulo)}</div></div></summary><div class="det">${html}</div></details>`;
 
+// Ranking nacional del rival a partir de lo que trae la RFET o el Excel:
+// "943" → 943 · "172 (2155)" (ITF y entre paréntesis el nacional) → 2155 · "11.000+" → 11000
+function rankNacional(r) {
+  if (r == null || r === '') return null;
+  const t = String(r);
+  const par = t.match(/\(([\d.]+)\)/);
+  const n = (par ? par[1] : t).replace(/\./g, '').match(/\d+/);
+  return n ? +n[0] : null;
+}
+
+// Las estadísticas importantes del Excel, solo para Federado
+function htmlStatsFederado(ps, ts) {
+  const num = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+  const conRk = ps.map((p) => ({ ...p, rk: rankNacional(p.rankingRival) })).filter((p) => p.rk);
+  const vict = conRk.filter((p) => p.ganado).sort((a, b) => a.rk - b.rk);
+  const derr = conRk.filter((p) => !p.ganado);
+  const mejor = vict[0];
+  const masFuerte = [...conRk].sort((a, b) => a.rk - b.rk)[0];
+  const media = (l) => (l.length ? Math.round(l.reduce((s, p) => s + p.rk, 0) / l.length) : null);
+  // Mi ranking en el mes del partido (o el más cercano anterior)
+  const rkMio = (estado.datos.federado?.ranking || []).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const miRk = (f) => { let r = null; for (const x of rkMio) if (x.fecha.slice(0, 7) <= f.slice(0, 7)) r = x.posicion; return r ?? rkMio[0]?.posicion; };
+  const sorpresas = vict.filter((p) => { const m = miRk(p.fecha); return m && p.rk < m; });
+  const [sg, sp] = ps.reduce(([a, b], p) => { const [x, y] = contarSets(p.resultado); return [a + x, b + y]; }, [0, 0]);
+  // Puntos RFET sumados por año y mejor torneo
+  const conPts = ts.filter((t) => t.puntosGanados > 0 && t.fechaFin);
+  const ptsAnio = {};
+  for (const t of conPts) { const y = t.fechaFin.slice(0, 4); ptsAnio[y] = (ptsAnio[y] || 0) + +t.puntosGanados; }
+  const mejorT = [...conPts].sort((a, b) => b.puntosGanados - a.puntosGanados)[0];
+  const rk = (estado.datos.federado?.ranking || []).at(-1);
+  const mejorRk = rkMio.length ? Math.min(...rkMio.map((r) => r.posicion)) : null;
+  const linea = (p) => `${esc(p.rival)} · ${esc(p.torneo)}${p.ronda ? ' (' + esc(p.ronda) + ')' : ''} · ${esc(p.resultado || '')}`;
+  return `<h2 class="sec-t">Lo importante (federado)</h2>
+  ${mejor ? `<div class="card destacado"><div class="meta">🥇 Mejor victoria por ranking</div>
+    <div class="dest-v">nº ${mejor.rk.toLocaleString('es-ES')}</div><div class="meta">${linea(mejor)}</div></div>` : ''}
+  <div class="kpis">
+    ${rk ? `<div class="kpi"><div class="v">${num(rk.puntos)}</div><div class="l">Puntos actuales</div></div>` : ''}
+    ${mejorRk ? `<div class="kpi"><div class="v">${mejorRk.toLocaleString('es-ES')}</div><div class="l">Mejor ranking propio</div></div>` : ''}
+    <div class="kpi"><div class="v">${sg + sp ? Math.round((100 * sg) / (sg + sp)) : 0}%</div><div class="l">De sets ganados</div></div>
+    <div class="kpi"><div class="v">${sorpresas.length}</div><div class="l">Victorias ante mejor clasificados</div></div>
+    ${media(vict) ? `<div class="kpi"><div class="v">${media(vict).toLocaleString('es-ES')}</div><div class="l">Ranking medio de a quien ganas</div></div>` : ''}
+    ${media(derr) ? `<div class="kpi"><div class="v">${media(derr).toLocaleString('es-ES')}</div><div class="l">Ranking medio de quien te gana</div></div>` : ''}
+    ${mejorT ? `<div class="kpi"><div class="v">${num(mejorT.puntosGanados)}</div><div class="l">Más puntos en un torneo · ${esc(mejorT.nombre)}</div></div>` : ''}
+    ${masFuerte ? `<div class="kpi"><div class="v">nº ${masFuerte.rk.toLocaleString('es-ES')}</div><div class="l">Rival mejor clasificado · ${esc(masFuerte.rival)}</div></div>` : ''}
+  </div>
+  <div style="height:10px"></div>
+  ${plegable('Mejores victorias por ranking', vict.slice(0, 10).map((p) => `<div class="fila"><span>${linea(p)}</span><span class="score">nº ${p.rk.toLocaleString('es-ES')}</span></div>`).join('') || '<div class="meta">Sin datos de ranking.</div>')}
+  ${Object.keys(ptsAnio).length ? plegable('Puntos RFET sumados por año', Object.keys(ptsAnio).sort().reverse().map((y) => `<div class="fila"><span>${y}</span><span class="score">${num(ptsAnio[y])} pts</span></div>`).join('')) : ''}`;
+}
+
 function vistaStats() {
   if (estado.verGanados) return vistaGanados();
   const ts = torneosDe(estado.seccion).filter((t) => !t.esProximo || t.partidos.some(jugado));
@@ -443,6 +493,7 @@ function vistaStats() {
     <div class="kpi"><div class="v">${ts.length}</div><div class="l">Torneos jugados</div></div>
   </div>
   <div style="height:10px"></div>
+  ${estado.seccion === 'federado' ? htmlStatsFederado(ps, ts) : ''}
   ${plegable('Por año', Object.keys(porAnio).sort().reverse().map((k) => fila(k, porAnio[k])).join(''))}
   ${plegable('Por competición', Object.keys(porComp).sort().map((k) => fila(k, porComp[k])).join(''))}
   ${plegable('Últimos partidos', ps.slice(-5).reverse().map((p) => htmlPartido(p, true)).join(''))}`;
@@ -1060,13 +1111,14 @@ function abrirEditor(tipo, ref) {
     editandoId = 'P:' + p.clave; original = p;
     f.fecha.value = (p.fecha || '').length === 7 ? p.fecha + '-01' : (p.fecha || '').slice(0, 10);
     f.ronda.value = p.ronda || ''; f.rival.value = p.rival || ''; f.resultado.value = p.resultado || '';
+    f.rankingRival.value = p.rankingRival || '';
     f.ganado.checked = !!p.ganado;
     dlgEd.querySelector('h2').textContent = 'Editar partido';
   }
   // Lo que muestra el formulario al abrir, para guardar solo lo cambiado
   valoresIniciales = editandoId.startsWith('T:')
     ? { nombre: f.nombre.value, tipo: f.tipo.value, fechaInicio: f.inicio.value, fechaFin: f.fin.value, sede: f.sede.value }
-    : { fecha: f.fecha.value, ronda: f.ronda.value, rival: f.rival.value, resultado: f.resultado.value, ganado: f.ganado.checked };
+    : { fecha: f.fecha.value, ronda: f.ronda.value, rival: f.rival.value, resultado: f.resultado.value, ganado: f.ganado.checked, rankingRival: f.rankingRival.value };
   dlgEd.querySelector('#restaurar').hidden = !correcciones.some((c) => c.id === editandoId);
   dlgEd.showModal();
 }
@@ -1079,7 +1131,7 @@ dlgEd.addEventListener('close', () => {
   const f = dlgEd.querySelector('form');
   const c = editandoId.startsWith('T:')
     ? { nombre: f.nombre.value.trim(), ...(f.tipo.closest('label').hidden ? {} : { tipo: f.tipo.value }), fechaInicio: f.inicio.value, fechaFin: f.fin.value || f.inicio.value, sede: f.sede.value.trim() || undefined }
-    : { fecha: f.fecha.value, ronda: f.ronda.value.trim(), rival: f.rival.value.trim(), resultado: f.resultado.value.trim() || undefined, ganado: f.resultado.value.trim() ? f.ganado.checked : undefined };
+    : { fecha: f.fecha.value, ronda: f.ronda.value.trim(), rival: f.rival.value.trim(), resultado: f.resultado.value.trim() || undefined, ganado: f.resultado.value.trim() ? f.ganado.checked : undefined, rankingRival: f.rankingRival.value.trim() };
   // Solo se guarda lo que de verdad ha cambiado (p. ej. no inventa un día si solo se conocía el mes)
   for (const k of Object.keys(c)) if (c[k] === undefined || c[k] === '' || c[k] === valoresIniciales[k]) delete c[k];
   const previa = correcciones.find((x) => x.id === editandoId);
