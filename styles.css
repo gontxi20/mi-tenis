@@ -326,3 +326,6 @@ body.lectura [data-accion=restaurar-hitos], body.lectura .pie, body.lectura #dlg
 .destacado { background: linear-gradient(135deg, var(--brand-soft), var(--card)); }
 .dest-v { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: var(--brand); }
 .kpi .l { overflow-wrap: anywhere; }
+.det > .kpis { margin-bottom: 4px; }
+.sub-t { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin: 12px 0 2px; }
+.destacado { margin-bottom: 10px; }

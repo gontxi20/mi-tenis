@@ -442,22 +442,21 @@ function htmlStatsFederado(ps, ts) {
   const rk = (estado.datos.federado?.ranking || []).at(-1);
   const mejorRk = rkMio.length ? Math.min(...rkMio.map((r) => r.posicion)) : null;
   const linea = (p) => `${esc(p.rival)} · ${esc(p.torneo)}${p.ronda ? ' (' + esc(p.ronda) + ')' : ''} · ${esc(p.resultado || '')}`;
-  return `<h2 class="sec-t">Lo importante (federado)</h2>
-  ${mejor ? `<div class="card destacado"><div class="meta">🥇 Mejor victoria por ranking</div>
+  return `${mejor ? `<div class="card destacado"><div class="meta">🥇 Mejor victoria por ranking</div>
     <div class="dest-v">nº ${mejor.rk.toLocaleString('es-ES')}</div><div class="meta">${linea(mejor)}</div></div>` : ''}
-  <div class="kpis">
+  ${plegable('📈 Ranking y puntos', `<div class="kpis">
     ${rk ? `<div class="kpi"><div class="v">${num(rk.puntos)}</div><div class="l">Puntos actuales</div></div>` : ''}
     ${mejorRk ? `<div class="kpi"><div class="v">${mejorRk.toLocaleString('es-ES')}</div><div class="l">Mejor ranking propio</div></div>` : ''}
-    <div class="kpi"><div class="v">${sg + sp ? Math.round((100 * sg) / (sg + sp)) : 0}%</div><div class="l">De sets ganados</div></div>
+    ${mejorT ? `<div class="kpi"><div class="v">${num(mejorT.puntosGanados)}</div><div class="l">Más puntos en un torneo · ${esc(mejorT.nombre)}</div></div>` : ''}
+    </div>${Object.keys(ptsAnio).length ? '<div class="sub-t">Puntos sumados por año</div>' + Object.keys(ptsAnio).sort().reverse().map((y) => `<div class="fila"><span>${y}</span><span class="score">${num(ptsAnio[y])} pts</span></div>`).join('') : ''}`)}
+  ${plegable('🎯 Rivales', `<div class="kpis">
     <div class="kpi"><div class="v">${sorpresas.length}</div><div class="l">Victorias ante mejor clasificados</div></div>
     ${media(vict) ? `<div class="kpi"><div class="v">${media(vict).toLocaleString('es-ES')}</div><div class="l">Ranking medio de a quien ganas</div></div>` : ''}
     ${media(derr) ? `<div class="kpi"><div class="v">${media(derr).toLocaleString('es-ES')}</div><div class="l">Ranking medio de quien te gana</div></div>` : ''}
-    ${mejorT ? `<div class="kpi"><div class="v">${num(mejorT.puntosGanados)}</div><div class="l">Más puntos en un torneo · ${esc(mejorT.nombre)}</div></div>` : ''}
     ${masFuerte ? `<div class="kpi"><div class="v">nº ${masFuerte.rk.toLocaleString('es-ES')}</div><div class="l">Rival mejor clasificado · ${esc(masFuerte.rival)}</div></div>` : ''}
-  </div>
-  <div style="height:10px"></div>
-  ${plegable('Mejores victorias por ranking', vict.slice(0, 10).map((p) => `<div class="fila"><span>${linea(p)}</span><span class="score">nº ${p.rk.toLocaleString('es-ES')}</span></div>`).join('') || '<div class="meta">Sin datos de ranking.</div>')}
-  ${Object.keys(ptsAnio).length ? plegable('Puntos RFET sumados por año', Object.keys(ptsAnio).sort().reverse().map((y) => `<div class="fila"><span>${y}</span><span class="score">${num(ptsAnio[y])} pts</span></div>`).join('')) : ''}`;
+  </div>`)}
+  ${plegable('🥇 Mejores victorias por ranking', vict.slice(0, 10).map((p) => `<div class="fila"><span>${linea(p)}</span><span class="score">nº ${p.rk.toLocaleString('es-ES')}</span></div>`).join('') || '<div class="meta">Sin datos de ranking.</div>')}
+  `;
 }
 
 function vistaStats() {
@@ -483,17 +482,18 @@ function vistaStats() {
   const fila = (k, [a, b]) => `<div class="fila"><span>${esc(k)}</span><span class="score">${a}-${b} · ${pct(a, b)}%</span></div>`;
   return `<div class="kpis">
     <button class="kpi pulsable" data-ganados="1"><div class="v">🏆 ${ganados}</div><div class="l">Torneos ganados ›</div></button>
-    <div class="kpi"><div class="v">${finales}</div><div class="l">Finales perdidas</div></div>
-    <div class="kpi"><div class="v">${v}-${d}</div><div class="l">Victorias-derrotas</div><div class="barra"><i style="width:${pct(v, d)}%"></i></div></div>
-    <div class="kpi"><div class="v">${pct(v, d)}%</div><div class="l">De victorias</div></div>
-    <div class="kpi"><div class="v">${sg}-${sp}</div><div class="l">Sets ganados-perdidos</div></div>
-    <div class="kpi"><div class="v">${racha}${ultimo ? 'V' : 'D'}</div><div class="l">Racha actual</div></div>
-    <div class="kpi"><div class="v">${tres[0]}-${tres[1]}</div><div class="l">En partidos a 3 sets</div></div>
-    <div class="kpi"><div class="v">${new Set(ps.map((p) => p.rival)).size}</div><div class="l">Rivales distintos</div></div>
-    <div class="kpi"><div class="v">${ts.length}</div><div class="l">Torneos jugados</div></div>
+    <div class="kpi"><div class="v">${v}-${d}</div><div class="l">Victorias-derrotas · ${pct(v, d)}%</div><div class="barra"><i style="width:${pct(v, d)}%"></i></div></div>
   </div>
   <div style="height:10px"></div>
   ${estado.seccion === 'federado' ? htmlStatsFederado(ps, ts) : ''}
+  ${plegable('🎾 Partidos y sets', `<div class="kpis">
+    <div class="kpi"><div class="v">${sg}-${sp}</div><div class="l">Sets ganados-perdidos · ${pct(sg, sp)}%</div></div>
+    <div class="kpi"><div class="v">${racha}${ultimo ? 'V' : 'D'}</div><div class="l">Racha actual</div></div>
+    <div class="kpi"><div class="v">${tres[0]}-${tres[1]}</div><div class="l">En partidos a 3 sets</div></div>
+    <div class="kpi"><div class="v">${finales}</div><div class="l">Finales perdidas</div></div>
+    <div class="kpi"><div class="v">${new Set(ps.map((p) => p.rival)).size}</div><div class="l">Rivales distintos</div></div>
+    <div class="kpi"><div class="v">${ts.length}</div><div class="l">Torneos jugados</div></div>
+  </div>`)}
   ${plegable('Por año', Object.keys(porAnio).sort().reverse().map((k) => fila(k, porAnio[k])).join(''))}
   ${plegable('Por competición', Object.keys(porComp).sort().map((k) => fila(k, porComp[k])).join(''))}
   ${plegable('Últimos partidos', ps.slice(-5).reverse().map((p) => htmlPartido(p, true)).join(''))}`;
