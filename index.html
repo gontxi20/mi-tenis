@@ -40,10 +40,10 @@
   <dialog id="dlg">
     <form id="form-partido" method="dialog">
       <h2>Añadir partido</h2>
-      <label>Sección
+      <label data-sin-torneo>Sección
         <select name="seccion"><option value="otros">Otros</option><option value="federado">Federado</option></select>
       </label>
-      <label>Competición (nombre)
+      <label data-sin-torneo>Competición (nombre)
         <input name="torneo" list="torneos-previos" placeholder="Social de Navidad, Laukariz…" required>
         <datalist id="torneos-previos"></datalist>
       </label>
@@ -59,6 +59,28 @@
       <label>Rival <input name="rival" required></label>
       <label>Resultado <input name="resultado" placeholder="6-3 6-4 (vacío si aún no se ha jugado)"></label>
       <label class="check"><input name="ganado" type="checkbox"> Gané</label>
+      <div class="acciones">
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-torneo">
+    <form method="dialog">
+      <h2>Añadir torneo</h2>
+      <label>Sección
+        <select name="seccion"><option value="federado">Federado</option><option value="otros">Otros</option></select>
+      </label>
+      <label>Nombre <input name="nombre" placeholder="Torneo de Navidad Open Absoluto" required></label>
+      <label>Tipo
+        <select name="tipo"><option value="REG">Federado</option><option value="CAMP">Cto. Bizkaia/Euskadi</option><option value="IBP">IBP</option><option value="ITF">ITF</option><option value="CHG">Challenger</option><option value="ATP">ATP</option></select>
+      </label>
+      <label>Empieza <input name="inicio" type="date" required></label>
+      <label>Termina <input name="fin" type="date"></label>
+      <label>Sede (opcional) <input name="sede" placeholder="Club…"></label>
+      <div class="meta">Luego, dentro del torneo, pulsa «+ Añadir partido» para cada ronda.</div>
+      <button type="button" class="mini-link" data-partido-suelto>¿Solo un partido suelto? Añadir partido</button>
       <div class="acciones">
         <button value="cancel" formnovalidate class="sec">Cancelar</button>
         <button value="ok" class="pri">Guardar</button>

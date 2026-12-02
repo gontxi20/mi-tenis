@@ -32,6 +32,9 @@ let fotos = leerLS(FOTOS_KEY, []);
 let recuerdos = leerLS(RECUERDOS_KEY, []);
 // Correcciones a torneos y partidos que vienen de RFET, KTK o el Excel: [{id: 'T:<torneo>' | 'P:<clave>', ...campos}]
 // Se guardan aparte, así la revisión diaria nunca las pisa.
+// Torneos apuntados a mano (sin partidos aún): [{id, seccion, nombre, tipo, fechaInicio, fechaFin, sede}]
+const TORNEOS_KEY = 'mitenis.torneos.v1';
+let torneosMan = leerLS(TORNEOS_KEY, []);
 const CORR_KEY = 'mitenis.correcciones.v1';
 let correcciones = leerLS(CORR_KEY, []);
 // Ranking RFET metido a mano cuando sale el del mes: [{id: 'R:<fecha fin de mes>', fecha, posicion, puntos}]
@@ -66,9 +69,12 @@ const fCorta = (iso) => iso ? new Date(iso.length === 10 ? iso + 'T12:00' : iso)
 
 function torneosDe(seccion) {
   const base = (estado.datos[seccion]?.torneos || []).filter((t) => !t.oculto).map((t) => ({ ...t, partidos: [...(t.partidos || [])] }));
+  for (const t of torneosMan.filter((t) => t.seccion === seccion)) {
+    base.push({ ...t, competicion: seccion === 'federado' ? 'Federado' : 'Social', partidos: [], manual: true, torneoMan: true });
+  }
   // Mezcla los partidos manuales, agrupados por torneo
   for (const m of manuales.filter((m) => m.seccion === seccion)) {
-    let t = base.find((t) => t.nombre === m.torneo);
+    let t = (m.torneoId && base.find((t) => t.id === m.torneoId)) || base.find((t) => t.nombre === m.torneo);
     if (!t) {
       t = { id: 'man-' + m.torneo, nombre: m.torneo, competicion: m.competicion, partidos: [], manual: true };
       base.push(t);
@@ -172,7 +178,9 @@ function detalleTorneo(t) {
     ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
     ${t.cuadroPublicado && t.esProximo ? `<div class="aviso-cuadro">📋 Cuadro publicado el ${esc(fFecha(t.cuadroPublicado))}: mira tu día y hora</div>` : ''}
     ${t.enlace ? `<div class="meta"><a href="${esc(t.enlace)}" target="_blank" rel="noopener">Ver cuadro y orden de juego ›</a></div>` : ''}
-    <div class="acc-torneo"><button class="mini" data-editar-torneo="${esc(t.id)}">✏️ Editar torneo</button>
+    <div class="acc-torneo"><button class="mini pri" data-anadir-partido="${esc(t.id)}">+ Añadir partido</button>
+    <button class="mini" data-editar-torneo="${esc(t.id)}">✏️ Editar torneo</button>
+    ${t.torneoMan ? `<button class="mini" data-borrar-torneo="${esc(t.id)}">🗑️ Borrar</button>` : ''}
     ${t.partidos.some(jugado) ? `<button class="mini" data-torneo-recuerdo="${esc(t.id)}">⭐ A recuerdos</button>` : ''}</div>
     ${t.corregido ? '<div class="meta">✏️ Corregido por ti</div>' : ''}
     ${t.partidos.length ? t.partidos.map((p) => htmlPartido(p)).join('') : '<div class="meta">Sin partidos todavía</div>'}
@@ -183,7 +191,7 @@ function detalleTorneo(t) {
 function htmlTorneo(t) {
   const tipo = esFederado(t) ? tipoTorneo(t) : null;
   const res = resumenTorneo(t);
-  return `<details class="card plegable${tipo ? ' tc tc-' + tipo : ''}">
+  return `<details class="card plegable${tipo ? ' tc tc-' + tipo : ''}"${estado.torneoAbierto === t.id ? ' open' : ''}>
     <summary><div class="sum-main"><div class="sum-t">${esc(t.nombre)}</div>
       <div class="meta">${chipTorneo(t)}${esc(fechasTorneo(t))}</div></div>
       ${res ? `<span class="sum-r${esCampeon(t) ? ' oro' : ''}">${esc(res)}</span>` : ''}</summary>
@@ -237,7 +245,7 @@ function htmlItem(it) {
   const linea = p
     ? [p.ronda, p.rival ? 'vs ' + p.rival : null, !p.fecha && p.fechaLimite ? 'antes del ' + fCorta(p.fechaLimite) : null].filter(Boolean).join(' · ')
     : fechasTorneo(t);
-  return `<details class="ag-item plegable${tipo ? ' tc tc-' + tipo : ''}">
+  return `<details class="ag-item plegable${tipo ? ' tc tc-' + tipo : ''}"${estado.torneoAbierto === t.id ? ' open' : ''}>
     <summary><span class="hora">${it.hora ? esc(it.hora) : '<span class="ico-t">🏆</span>'}</span>
       <div class="sum-main"><div class="sum-t">${esc(t.nombre)}</div>
       <div class="meta">${chipTorneo(t)}${esc(linea)}</div>
@@ -615,22 +623,63 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.accion === 'ranking-luego') { escribirLS(POSPUESTO_KEY, isoLocal(hoy())); render(); }
   else if (b.dataset.accion === 'ranking-meter') abrirRankingMan(rankingPendiente()?.fecha);
   else if (b.dataset.rankingEditar) abrirRankingMan(b.dataset.rankingEditar);
+  else if (b.dataset.anadirPartido) { const t = todosTorneos().find((x) => x.id === b.dataset.anadirPartido); if (t) abrirPartido(t); }
+  else if (b.dataset.borrarTorneo) {
+    const id = b.dataset.borrarTorneo, t = todosTorneos().find((x) => x.id === id);
+    const ps = manuales.filter((m) => m.torneoId === id);
+    if (t && confirm(`¿Borrar «${t.nombre}»${ps.length ? ` y sus ${ps.length} partido${ps.length > 1 ? 's' : ''}` : ''}?`)) {
+      borrados.add(id); ps.forEach((m) => borrados.add(m.id));
+      torneosMan = torneosMan.filter((x) => x.id !== id); manuales = manuales.filter((m) => m.torneoId !== id);
+      guardar(); render();
+    }
+  }
   else if (b.dataset.accion === 'importar') importar();
 });
 
-const dlg = $('#dlg');
+const dlg = $('#dlg'), dlgT = $('#dlg-torneo');
 const fab = document.createElement('button');
-fab.className = 'fab'; fab.textContent = '+'; fab.setAttribute('aria-label', 'Añadir partido');
+fab.className = 'fab'; fab.textContent = '+'; fab.setAttribute('aria-label', 'Añadir torneo');
 document.body.appendChild(fab);
 fab.addEventListener('click', () => {
+  const f = dlgT.querySelector('form');
+  f.reset();
+  f.seccion.value = estado.vista === 'proximos' ? 'federado' : estado.seccion;
+  f.tipo.closest('label').hidden = f.seccion.value !== 'federado';
+  dlgT.showModal();
+});
+dlgT.querySelector('[name=seccion]').addEventListener('change', (e) => { dlgT.querySelector('[name=tipo]').closest('label').hidden = e.target.value !== 'federado'; });
+dlgT.querySelector('[data-partido-suelto]').addEventListener('click', () => { dlgT.close(); abrirPartido(null); });
+dlgT.addEventListener('close', () => {
+  if (dlgT.returnValue !== 'ok') return;
+  const f = dlgT.querySelector('form');
+  const fin = f.fin.value && f.fin.value >= f.inicio.value ? f.fin.value : f.inicio.value;
+  const t = { id: 'tm' + Date.now(), seccion: f.seccion.value, nombre: f.nombre.value.trim(), fechaInicio: f.inicio.value, fechaFin: fin,
+    ...(f.seccion.value === 'federado' ? { tipo: f.tipo.value } : {}), ...(f.sede.value.trim() ? { sede: f.sede.value.trim() } : {}) };
+  torneosMan.push(t);
+  guardar();
+  if (estado.vista !== 'proximos') estado.seccion = t.seccion;
+  render();
+});
+
+// Añadir partido: desde un torneo (ya sabe cuál) o suelto
+let torneoDelPartido = null;
+function abrirPartido(t) {
+  torneoDelPartido = t;
   const f = $('#form-partido');
   f.reset();
-  f.seccion.value = estado.seccion;
+  f.seccion.value = t ? (esFederado(t) ? 'federado' : 'otros') : estado.seccion;
+  f.torneo.value = t ? t.nombre : '';
+  f.torneo.required = !t;
+  dlg.querySelectorAll('[data-sin-torneo]').forEach((el) => { el.hidden = !!t; });
+  dlg.querySelector('h2').textContent = t ? `Partido en ${t.nombre}` : 'Añadir partido';
   // Sugiere los torneos ya apuntados a mano, para que los partidos se agrupen en el mismo
-  $('#torneos-previos').innerHTML = [...new Set(manuales.map((m) => m.torneo))].map((n) => `<option value="${esc(n)}">`).join('');
+  $('#torneos-previos').innerHTML = [...new Set([...manuales.map((m) => m.torneo), ...torneosMan.map((x) => x.nombre)])].map((n) => `<option value="${esc(n)}">`).join('');
   $('#ronda-otro').hidden = true;
+  // Fecha por defecto: el primer día del torneo a las 10:00 si aún no ha pasado; si no, ahora
+  const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  f.fecha.value = t?.fechaInicio?.length === 10 && t.fechaInicio > ahora.slice(0, 10) ? t.fechaInicio + 'T10:00' : ahora;
   dlg.showModal();
-});
+}
 $('#form-partido').ronda.addEventListener('change', (e) => {
   const otro = e.target.value === 'otro';
   $('#ronda-otro').hidden = !otro;
@@ -638,12 +687,14 @@ $('#form-partido').ronda.addEventListener('change', (e) => {
 });
 dlg.addEventListener('close', () => {
   if (dlg.returnValue !== 'ok') return;
-  const f = $('#form-partido');
+  const f = $('#form-partido'), t = torneoDelPartido;
+  const seccion = f.seccion.value;
   manuales.push({
     id: 'm' + Date.now(),
-    seccion: f.seccion.value,
-    competicion: f.seccion.value === 'federado' ? 'Federado' : 'Social',
-    torneo: f.torneo.value.trim(),
+    seccion,
+    competicion: seccion === 'federado' ? 'Federado' : 'Social',
+    torneo: t ? t.nombre : f.torneo.value.trim(),
+    ...(t ? { torneoId: t.id } : {}),
     fecha: f.fecha.value,
     ronda: f.ronda.value === 'otro' ? f.rondaOtro.value.trim() : f.ronda.value,
     rival: f.rival.value.trim(),
@@ -651,7 +702,8 @@ dlg.addEventListener('close', () => {
     ganado: f.resultado.value.trim() ? f.ganado.checked : undefined,
   });
   guardar();
-  estado.seccion = f.seccion.value;
+  if (estado.vista !== 'proximos') estado.seccion = seccion;
+  estado.torneoAbierto = t?.id || null;
   render();
 });
 
@@ -755,6 +807,7 @@ function guardarLocal() {
   escribirLS(FOTOS_KEY, fotos);
   escribirLS(RECUERDOS_KEY, recuerdos);
   escribirLS(CORR_KEY, correcciones);
+  escribirLS(TORNEOS_KEY, torneosMan);
   escribirLS(RANKS_KEY, rankingsMan);
   escribirLS(ENTRENOS_KEY, entrenos);
   escribirLS(SYNC_KEY, { borrados: [...borrados], entrenosFecha });
@@ -776,6 +829,7 @@ function mezclar(nube) {
   recuerdos = mezclarLista(nube.recuerdos, recuerdos);
   correcciones = mezclarLista(nube.correcciones, correcciones);
   rankingsMan = mezclarLista(nube.rankings, rankingsMan);
+  torneosMan = mezclarLista(nube.torneos, torneosMan);
   if (nube.acceso?.hash && !acceso.hash) { acceso = nube.acceso; escribirLS(ACCESO_KEY, acceso); }
   if (Array.isArray(nube.entrenos) && (nube.entrenosFecha || '') > (entrenosFecha || '')) {
     entrenos = nube.entrenos; entrenosFecha = nube.entrenosFecha;
@@ -805,13 +859,13 @@ function guardar() {
       const { sha, datos } = await leerNube();
       mezclar(datos);
       const limpia = (l) => l.map(({ subido, ...m }) => m);
-      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos), correcciones: limpia(correcciones), rankings: limpia(rankingsMan), ...(acceso.hash ? { acceso } : {}) };
+      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos), correcciones: limpia(correcciones), rankings: limpia(rankingsMan), torneos: limpia(torneosMan), ...(acceso.hash ? { acceso } : {}) };
       const r = await api(RUTA_NUBE, {
         method: 'PUT', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: 'Datos a mano desde la app', content: b64(JSON.stringify(contenido, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
       });
       if (r.ok) { borrados.clear(); const marca = (l) => l.map((m) => ({ ...m, subido: true }));
-        manuales = marca(manuales); fotos = marca(fotos); recuerdos = marca(recuerdos); correcciones = marca(correcciones); rankingsMan = marca(rankingsMan); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
+        manuales = marca(manuales); fotos = marca(fotos); recuerdos = marca(recuerdos); correcciones = marca(correcciones); rankingsMan = marca(rankingsMan); torneosMan = marca(torneosMan); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
       if (r.status !== 409 && r.status !== 422) throw new Error('GitHub ' + r.status);
     }
     throw new Error('conflicto');

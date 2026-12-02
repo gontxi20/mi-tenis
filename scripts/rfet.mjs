@@ -2,7 +2,6 @@
 // Actualiza data/federado.json. Solo lectura.
 //
 //   RFET_ID_JUGADOR=...                      ficha pública: ranking y torneos jugados
-//   ISQUAD_USER=... ISQUAD_PASS=...          (opcional) torneos en los que estás inscrito
 //   node scripts/rfet.mjs [--fixture ruta.json]
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -58,44 +57,6 @@ async function leerFicha(idJugador, idRanking) {
     categoria: valor('Categor[ií]a') || null,
     torneos: datos ? JSON.parse(datos[1]) : null,
   };
-}
-
-// Inicio de sesión en iSQUAD para ver las inscripciones (opcional; si falla, se sigue sin ellas)
-async function leerInscripciones(user, pass) {
-  const jar = new Map();
-  const pedir = async (url, opts = {}) => {
-    let u = url;
-    for (let i = 0; i < 10; i++) {
-      const host = new URL(u).host;
-      const cookie = [...(jar.get(host) || new Map())].map(([k, v]) => `${k}=${v}`).join('; ');
-      const r = await fetch(u, { ...opts, redirect: 'manual', headers: { ...UA, ...(opts.headers || {}), cookie } });
-      for (const c of r.headers.getSetCookie?.() || []) {
-        const [kv] = c.split(';'); const [k, v] = kv.split(/=(.*)/s);
-        if (!jar.has(host)) jar.set(host, new Map());
-        jar.get(host).set(k.trim(), v);
-      }
-      const loc = r.headers.get('location');
-      if (r.status >= 300 && r.status < 400 && loc) { u = new URL(loc, u).href; opts = { headers: opts.headers }; continue; }
-      return { r, url: u };
-    }
-    throw new Error('demasiadas redirecciones');
-  };
-  const login = 'https://tenis.isquad.es/loginunico.php';
-  const p1 = await (await pedir(login)).r.text();
-  const csrf = (p1.match(/name="csrf_token" value="([^"]+)"/) || [])[1];
-  const { r: r2 } = await pedir(login, {
-    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ csrf_token: csrf || '', login: user, password: pass }),
-  });
-  const p2 = await r2.text();
-  const entrar = (p2.match(/href="([^"]*ir=deportista[^"]*)"/) || [])[1];
-  if (!entrar) throw new Error('iSQUAD: no se pudo iniciar sesión (¿doble factor o contraseña?)');
-  await pedir(new URL(entrar.replace(/&amp;/g, '&'), login).href);
-  const { r: r3 } = await pedir('https://tenis.misquad.es/json/api/call.php/campeonatos/inscripcion/datatable', {
-    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-requested-with': 'XMLHttpRequest' }, body: 'page=1',
-  });
-  const j = await r3.json();
-  return (Array.isArray(j) ? j : j.data || []).filter((c) => c.inscrito == 1 && !c.inscripcion?.es_baja && !c.inscripcion?.cancelada);
 }
 
 // ---------- Conversión ----------
@@ -186,27 +147,8 @@ async function main() {
     } catch (e) {
       console.log(`::warning title=RFET ranking vigente::${e.cause?.code || e.message}`);
     }
-    if (!process.env.ISQUAD_USER || !process.env.ISQUAD_PASS) {
-      console.log('::warning title=RFET inscripciones::Faltan ISQUAD_USER/ISQUAD_PASS en este ordenador: no se revisan inscripciones ni cuadros');
-      estado.inscripciones = 'sin-credenciales';
-    }
-    if (process.env.ISQUAD_USER && process.env.ISQUAD_PASS) {
-      try {
-        const hoy = new Date().toISOString().slice(0, 10);
-        inscritos = (await leerInscripciones(process.env.ISQUAD_USER, process.env.ISQUAD_PASS))
-          .filter((c) => c.fecha_fin >= hoy)
-          .map((c) => ({
-            id: `rfet-insc-${c.id_competicion}`, origen: 'rfet-insc', nombre: titulo(c.nombre_competicion),
-            fechaInicio: c.fecha_inicio, fechaFin: c.fecha_fin, estado: 'proximo', categoria: c.edad,
-            enlace: `https://resultadostenis.isquad.es/1/campeonato/${c.id_campeonato}`, partidos: [],
-            ...(c.inscripcion?.fecha_cuadro ? { cuadroPublicado: c.inscripcion.fecha_cuadro.replace(' ', 'T') } : {}),
-          }));
-        estado.inscripciones = 'ok';
-      } catch (e) {
-        estado.inscripciones = e.message;
-        console.log(`::warning title=RFET inscripciones::${e.message}`);
-      }
-    }
+    // Las inscripciones necesitan iniciar sesión en iSQUAD: no se hace (Gonzalo mete los torneos a mano
+    // en la app desde el 2-dic-2026). Se conservan las que ya había hasta que pasan.
   }
   // Las inscripciones ya pasadas se quitan
   const hoy = new Date().toISOString().slice(0, 10);
