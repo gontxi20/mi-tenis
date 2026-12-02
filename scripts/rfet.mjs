@@ -186,6 +186,10 @@ async function main() {
     } catch (e) {
       console.log(`::warning title=RFET ranking vigente::${e.cause?.code || e.message}`);
     }
+    if (!process.env.ISQUAD_USER || !process.env.ISQUAD_PASS) {
+      console.log('::warning title=RFET inscripciones::Faltan ISQUAD_USER/ISQUAD_PASS en este ordenador: no se revisan inscripciones ni cuadros');
+      estado.inscripciones = 'sin-credenciales';
+    }
     if (process.env.ISQUAD_USER && process.env.ISQUAD_PASS) {
       try {
         const hoy = new Date().toISOString().slice(0, 10);
