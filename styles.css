@@ -329,3 +329,13 @@ body.lectura [data-accion=restaurar-hitos], body.lectura .pie, body.lectura #dlg
 .det > .kpis { margin-bottom: 4px; }
 .sub-t { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin: 12px 0 2px; }
 .destacado { margin-bottom: 10px; }
+
+/* Aviso de ranking mensual nuevo */
+.aviso-rk { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff4d6; color: #5c3d00; }
+.aviso-rk .meta { color: inherit; opacity: .8; margin: 2px 0 8px; }
+.aviso-rk-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.aviso-rk-b a.mini { text-decoration: none; display: inline-flex; align-items: center; }
+.rk-nota { margin: -4px 0 10px; font-size: 13px; color: var(--muted, #777); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+@media (prefers-color-scheme: dark) { .aviso-rk { background: #3a2f12; color: #ffd98a; } }
+.mini.pri { background: var(--brand); color: #fff; border-color: var(--brand); }
+body.lectura [data-ranking-editar] { display: none !important; }

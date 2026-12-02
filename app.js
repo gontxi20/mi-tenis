@@ -34,6 +34,10 @@ let recuerdos = leerLS(RECUERDOS_KEY, []);
 // Se guardan aparte, así la revisión diaria nunca las pisa.
 const CORR_KEY = 'mitenis.correcciones.v1';
 let correcciones = leerLS(CORR_KEY, []);
+// Ranking RFET metido a mano cuando sale el del mes: [{id: 'R:<fecha fin de mes>', fecha, posicion, puntos}]
+const RANKS_KEY = 'mitenis.rankings.v1', POSPUESTO_KEY = 'mitenis.ranking.pospuesto';
+let rankingsMan = leerLS(RANKS_KEY, []);
+const RFET_RANKING = 'https://resultadostenis.isquad.es/1/ranking/1m';
 // Dónde se guardan las imágenes: carpeta fotos/ del propio repo (público, elegido por Gonzalo)
 const FOTOS_REPO = 'gontxi20/mi-tenis', FOTOS_CARPETA = 'fotos';
 
@@ -305,11 +309,42 @@ function htmlDefender() {
     </div></details>`;
 }
 
+// ---------- Ranking mensual metido a mano ----------
+// La lista de rankings de la RFET está bloqueada para la revisión automática, así que
+// a partir del día 1 de cada mes la app avisa de que puede haber salido el del mes cerrado.
+const finMes = (y, m) => isoLocal(new Date(y, m + 1, 0)); // m: 0-11
+const nombreMesDe = (fecha) => new Date(fecha.slice(0, 7) + '-15').toLocaleString('es-ES', { month: 'long', year: 'numeric' });
+function aplicarRankingsMan() {
+  const f = estado.datos.federado;
+  if (!f) return;
+  const man = new Map(rankingsMan.filter((r) => r.posicion).map((r) => [r.fecha, r]));
+  f.ranking = [...(f.rankingRfet || []).filter((r) => !man.has(r.fecha)), ...[...man.values()].map((r) => ({ categoria: (f.rankingRfet || []).at(-1)?.categoria, ...r, manual: true }))]
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+// Mes de ranking que toca meter (fin de mes), o null si no hay que avisar
+function rankingPendiente() {
+  const ult = (estado.datos.federado?.ranking || []).at(-1);
+  if (!ult) return null;
+  const d = new Date(ult.fecha + 'T12:00');
+  const sig = finMes(d.getFullYear(), d.getMonth() + 1);
+  if (isoLocal(hoy()) <= sig) return null; // ese mes aún no ha cerrado
+  return sig;
+}
+function htmlAvisoRanking() {
+  const sig = rankingPendiente();
+  if (!sig || esLectura() || leerLS(POSPUESTO_KEY, '') === isoLocal(hoy())) return '';
+  return `<div class="aviso-rk"><div>📈 <b>¿Ha salido el ranking de ${esc(nombreMesDe(sig))}?</b></div>
+    <div class="meta">Míralo en la RFET y mete tu posición y puntos.</div>
+    <div class="aviso-rk-b"><a class="mini" href="${RFET_RANKING}" target="_blank" rel="noopener">Ver en la RFET</a>
+    <button class="mini pri" data-accion="ranking-meter">Meter mi ranking</button>
+    <button class="mini" data-accion="ranking-luego">Aún no ha salido</button></div></div>`;
+}
+
 function vistaProximos() {
   const ts = [...torneosDe('federado'), ...torneosDe('otros')].filter((t) => t.esProximo);
   const items = [...ts.map(itemTorneo), ...sesionesEntreno()]
     .sort((a, b) => a.dia.localeCompare(b.dia) || (a.hora || '99').localeCompare(b.hora || '99'));
-  let h = htmlDefender();
+  let h = htmlAvisoRanking() + htmlDefender();
   h += `<div class="cabecera"><h2 class="sec-t">Agenda</h2><button class="mini" data-accion="entrenos">Editar entrenos</button></div>`;
   if (!items.length) return h + `<div class="vacio">No tienes nada próximo.</div>`;
   const porDia = new Map();
@@ -376,6 +411,7 @@ function vistaRanking() {
     <div class="kpi"><div class="v">${mejor.toLocaleString('es-ES')}</div><div class="l">Mejor posición</div></div>
     <div class="kpi"><div class="v">${act.categoria ? esc(act.categoria.replace('Categoría ', '')) : serie.length}</div><div class="l">${act.categoria ? 'Categoría' : 'Registros guardados'}</div></div>
   </div>
+  ${otros ? '' : `<div class="rk-nota">${act.manual ? 'Ranking de ' + esc(nombreMesDe(act.fecha)) + ' metido a mano · ' : ''}<button class="mini" data-ranking-editar="${esc(act.fecha)}">${act.manual ? 'Corregir' : 'Corregir ranking de ' + esc(nombreMesDe(act.fecha))}</button></div>`}
   <h2 class="sec-t">Evolución</h2>
   <div class="card chart">
     <div class="toggle">
@@ -567,6 +603,9 @@ document.addEventListener('click', (e) => {
   }
   else if (b.dataset.accion === 'exportar') exportar();
   else if (b.dataset.accion === 'entrenos') abrirEntrenos();
+  else if (b.dataset.accion === 'ranking-luego') { escribirLS(POSPUESTO_KEY, isoLocal(hoy())); render(); }
+  else if (b.dataset.accion === 'ranking-meter') abrirRankingMan(rankingPendiente());
+  else if (b.dataset.rankingEditar) abrirRankingMan(b.dataset.rankingEditar);
   else if (b.dataset.accion === 'importar') importar();
 });
 
@@ -605,6 +644,29 @@ dlg.addEventListener('close', () => {
   guardar();
   estado.seccion = f.seccion.value;
   render();
+});
+
+// ---------- Ranking a mano ----------
+const dlgRk = $('#dlg-ranking');
+function abrirRankingMan(fecha) {
+  if (!fecha) return;
+  const r = (estado.datos.federado?.ranking || []).find((x) => x.fecha === fecha) || {};
+  dlgRk.dataset.fecha = fecha;
+  $('#rk-mes').textContent = nombreMesDe(fecha);
+  const f = dlgRk.querySelector('form');
+  f.posicion.value = r.posicion || ''; f.puntos.value = r.puntos ?? '';
+  dlgRk.querySelector('#rk-quitar').hidden = !rankingsMan.some((x) => x.fecha === fecha);
+  dlgRk.showModal();
+}
+dlgRk.addEventListener('close', () => {
+  const fecha = dlgRk.dataset.fecha, id = 'R:' + fecha, f = dlgRk.querySelector('form');
+  if (dlgRk.returnValue === 'quitar') { borrados.add(id); rankingsMan = rankingsMan.filter((x) => x.id !== id); }
+  else if (dlgRk.returnValue === 'ok') {
+    const posicion = parseInt(f.posicion.value.replace(/\D/g, ''), 10), puntos = parseFloat(f.puntos.value.replace(',', '.')) || 0;
+    if (!posicion) return;
+    rankingsMan = [...rankingsMan.filter((x) => x.id !== id), { id, fecha, posicion, puntos }];
+  } else return;
+  aplicarRankingsMan(); guardar(); render();
 });
 
 // ---------- Editor de entrenos ----------
@@ -683,6 +745,7 @@ function guardarLocal() {
   escribirLS(FOTOS_KEY, fotos);
   escribirLS(RECUERDOS_KEY, recuerdos);
   escribirLS(CORR_KEY, correcciones);
+  escribirLS(RANKS_KEY, rankingsMan);
   escribirLS(ENTRENOS_KEY, entrenos);
   escribirLS(SYNC_KEY, { borrados: [...borrados], entrenosFecha });
 }
@@ -702,6 +765,7 @@ function mezclar(nube) {
   fotos = mezclarLista(nube.fotos, fotos);
   recuerdos = mezclarLista(nube.recuerdos, recuerdos);
   correcciones = mezclarLista(nube.correcciones, correcciones);
+  rankingsMan = mezclarLista(nube.rankings, rankingsMan);
   if (nube.acceso?.hash && !acceso.hash) { acceso = nube.acceso; escribirLS(ACCESO_KEY, acceso); }
   if (Array.isArray(nube.entrenos) && (nube.entrenosFecha || '') > (entrenosFecha || '')) {
     entrenos = nube.entrenos; entrenosFecha = nube.entrenosFecha;
@@ -731,13 +795,13 @@ function guardar() {
       const { sha, datos } = await leerNube();
       mezclar(datos);
       const limpia = (l) => l.map(({ subido, ...m }) => m);
-      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos), correcciones: limpia(correcciones), ...(acceso.hash ? { acceso } : {}) };
+      const contenido = { partidos: limpia(manuales), entrenos, entrenosFecha, fotos: limpia(fotos), recuerdos: limpia(recuerdos), correcciones: limpia(correcciones), rankings: limpia(rankingsMan), ...(acceso.hash ? { acceso } : {}) };
       const r = await api(RUTA_NUBE, {
         method: 'PUT', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: 'Datos a mano desde la app', content: b64(JSON.stringify(contenido, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
       });
       if (r.ok) { borrados.clear(); const marca = (l) => l.map((m) => ({ ...m, subido: true }));
-        manuales = marca(manuales); fotos = marca(fotos); recuerdos = marca(recuerdos); correcciones = marca(correcciones); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
+        manuales = marca(manuales); fotos = marca(fotos); recuerdos = marca(recuerdos); correcciones = marca(correcciones); rankingsMan = marca(rankingsMan); guardarLocal(); estadoNube = 'ok'; pintarNube(); return; }
       if (r.status !== 409 && r.status !== 422) throw new Error('GitHub ' + r.status);
     }
     throw new Error('conflicto');
@@ -1224,6 +1288,8 @@ async function cargar() {
   const get = (n) => fetch(`data/${n}.json`, { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({ torneos: [], ranking: [] }));
   [estado.datos.federado, estado.datos.otros] = await Promise.all([get('federado'), get('otros')]);
   try { mezclar((await leerNube()).datos); guardarLocal(); } catch { /* sin conexión: se usa lo del móvil */ }
+  estado.datos.federado.rankingRfet = estado.datos.federado.ranking || [];
+  aplicarRankingsMan();
   if (!sesion) pintarLogin();
   aplicarSesion();
   render();

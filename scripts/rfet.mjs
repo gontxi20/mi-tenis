@@ -9,9 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 const RUTA = new URL('../data/federado.json', import.meta.url);
 const FICHA = 'https://tenis.isquad.es/tenis_ficha_jugador_ranking.php';
-const RANKINGS = 'https://resultadostenis.isquad.es/proxy.php?url=' + encodeURIComponent('https://resultadostenis.isquad.es/json/ranking.php');
 const UA = { 'user-agent': 'Mozilla/5.0 (mi-tenis; revision diaria)' };
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const RONDAS = { 1: 'F', 2: 'SF', 4: 'QF', 8: 'R16', 16: 'R32', 32: 'R64', 64: 'R128', 99: 'Liga' };
 
 // ---------- Utilidades ----------
@@ -28,35 +26,8 @@ export function titulo(s) {
 const sinAcentos = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const isoDe = (dmy) => { const [d, m, y] = dmy.split('/'); return `${y}-${m}-${d}`; };
 const slug = (s) => sinAcentos(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
-const finDeMes = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 
 // ---------- Lectura ----------
-async function listaRankings() {
-  const r = await fetch(RANKINGS, {
-    method: 'POST',
-    headers: {
-      ...UA, 'content-type': 'application/x-www-form-urlencoded', 'x-requested-with': 'XMLHttpRequest',
-      origin: 'https://resultadostenis.isquad.es', referer: 'https://resultadostenis.isquad.es/1/ranking/1m',
-    },
-    body: 'accion=get_rankings&tipo=1&sexo=m',
-  });
-  const texto = await r.text();
-  let j = null;
-  try { j = JSON.parse(texto); } catch {}
-  const lista = Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : null;
-  if (!lista) throw new Error(`respuesta inesperada (${r.status}): ${texto.slice(0, 120)}`);
-  // Una entrada por mes: la última versión publicada
-  const porMes = new Map();
-  for (const x of lista) {
-    const m = String(x.descripcion).match(/(\p{L}+)\s+(\d{4})/u);
-    const mes = m && MESES.indexOf(m[1].toLowerCase());
-    if (!m || mes < 0) continue;
-    const fecha = finDeMes(+m[2], mes + 1);
-    if (!porMes.has(fecha) || porMes.get(fecha).id < x.id) porMes.set(fecha, { id: x.id, descripcion: x.descripcion });
-  }
-  return porMes;
-}
-
 async function leerFicha(idJugador, idRanking) {
   const h = await (await fetch(`${FICHA}?id_jugador=${idJugador}&id_ranking=${idRanking}`, { headers: UA })).text();
   const valor = (etiqueta) => (h.match(new RegExp(etiqueta + '<\\/span>\\s*<span class="stat-value">([^<]+)<')) || [])[1]?.trim();
@@ -169,16 +140,12 @@ async function main() {
   } else {
     const id = process.env.RFET_ID_JUGADOR;
     if (!id) throw new Error('Falta RFET_ID_JUGADOR');
-    let meses;
-    try {
-      meses = await listaRankings();
-    } catch (e) {
-      // Sin la lista pública, se usa el último ranking conocido para refrescar al menos la ficha
-      console.log(`::warning title=RFET lista de rankings::${e.cause?.code || e.message}`);
-      const ult = ranking.at(-1);
-      if (!ult?.idRanking) throw e;
-      meses = new Map([[ult.fecha, { id: ult.idRanking }]]);
-    }
+    // La lista de rankings de iSQUAD está protegida contra accesos automáticos (403) y no se fuerza:
+    // se refresca la ficha del último ranking conocido. Los meses nuevos los mete Gonzalo en la app,
+    // que le avisa cuando cierra cada mes.
+    const ult = ranking.at(-1);
+    if (!ult?.idRanking) throw new Error('No hay ranking previo con idRanking');
+    const meses = new Map([[ult.fecha, { id: ult.idRanking }]]);
     const fechas = [...meses.keys()].sort();
     const ultima = fechas.at(-1);
     for (const fecha of fechas) {

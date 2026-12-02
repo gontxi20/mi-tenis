@@ -124,6 +124,20 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-ranking">
+    <form method="dialog">
+      <h2>Ranking de <span id="rk-mes"></span></h2>
+      <label>Posición nacional <input name="posicion" inputmode="numeric" placeholder="2155"></label>
+      <label>Puntos <input name="puntos" inputmode="decimal" placeholder="34"></label>
+      <div class="meta">Lo encuentras en la RFET, en Ranking → tu ficha.</div>
+      <div class="acciones">
+        <button value="quitar" id="rk-quitar" formnovalidate class="sec">Quitar</button>
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-editar">
     <form method="dialog">
       <h2>Editar</h2>
