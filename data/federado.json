@@ -1,8 +1,9 @@
 {
-  "actualizado": "2026-12-02T16:41:17.073Z",
+  "actualizado": "2026-12-02T16:57:48.222Z",
   "estadoRevision": {
-    "fecha": "2026-12-02T16:41:16.104Z",
-    "ranking": "2026-10-31"
+    "fecha": "2026-12-02T16:57:45.551Z",
+    "ranking": "2026-10-31",
+    "inscripciones": "iSQUAD: no se pudo iniciar sesión (¿doble factor o contraseña?)"
   },
   "ranking": [
     {
@@ -69,6 +70,12 @@
       "idRanking": 310
     }
   ],
+  "rankingVigente": {
+    "fecha": "2026-10-31",
+    "version": 4,
+    "texto": "Cierre a 31 de octubre de 2026 (versión 4)",
+    "desde": "2026-12-02T16:55:00.000Z"
+  },
   "torneos": [
     {
       "id": "xls-2025-11-ctp-fin-de-ano",
@@ -1002,11 +1009,5 @@
       "enlace": "https://resultadostenis.isquad.es/1/campeonato/32979",
       "partidos": []
     }
-  ],
-  "rankingVigente": {
-    "fecha": "2026-10-31",
-    "version": 4,
-    "texto": "Cierre a 31 de octubre de 2026 (versión 4)",
-    "desde": "2026-12-02T16:55:00.000Z"
-  }
+  ]
 }
