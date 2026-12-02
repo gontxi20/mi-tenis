@@ -18,9 +18,15 @@ LOG="$REPO/.rfet.log"
     exit 1
   fi
 
-  git pull --rebase --autostash || { echo "git pull falló"; exit 1; }
+  # Al encender o despertar el PC la red puede tardar: hasta 10 intentos, uno por minuto
+  for i in $(seq 1 10); do
+    git pull --rebase --autostash && break
+    [ "$i" -eq 10 ] && { echo "git pull falló (sin red tras 10 intentos)"; exit 1; }
+    echo "Sin conexión, reintento en 60 s ($i/10)"; sleep 60
+  done
 
-  node scripts/rfet.mjs || { echo "rfet.mjs falló"; git checkout -- data/federado.json 2>/dev/null; exit 1; }
+  node scripts/rfet.mjs; codigo=$?
+  [ "$codigo" -ne 0 ] && { echo "rfet.mjs falló (código $codigo)"; git checkout -- data/federado.json 2>/dev/null; exit 1; }
 
   if git diff --quiet -- data/federado.json; then
     echo "Sin cambios en data/federado.json"
