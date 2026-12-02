@@ -321,23 +321,32 @@ function aplicarRankingsMan() {
   f.ranking = [...(f.rankingRfet || []).filter((r) => !man.has(r.fecha)), ...[...man.values()].map((r) => ({ categoria: (f.rankingRfet || []).at(-1)?.categoria, ...r, manual: true }))]
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
-// Mes de ranking que toca meter (fin de mes), o null si no hay que avisar
+// Ranking que toca meter: {fecha, version, revision} o null. La revisión diaria lee en rfet.es
+// el cierre vigente ("Cierre a 31 de octubre de 2026 (versión 4)"); si no lo tiene, se avisa por fechas.
 function rankingPendiente() {
   const ult = (estado.datos.federado?.ranking || []).at(-1);
   if (!ult) return null;
+  const v = estado.datos.federado?.rankingVigente;
+  if (v?.fecha) {
+    if (v.fecha > ult.fecha) return { fecha: v.fecha, version: v.version };
+    if (v.fecha === ult.fecha && ult.manual && (ult.version || 0) < v.version) return { fecha: v.fecha, version: v.version, revision: true };
+    return null;
+  }
   const d = new Date(ult.fecha + 'T12:00');
   const sig = finMes(d.getFullYear(), d.getMonth() + 1);
-  if (isoLocal(hoy()) <= sig) return null; // ese mes aún no ha cerrado
-  return sig;
+  return isoLocal(hoy()) > sig ? { fecha: sig } : null;
 }
 function htmlAvisoRanking() {
-  const sig = rankingPendiente();
-  if (!sig || esLectura() || leerLS(POSPUESTO_KEY, '') === isoLocal(hoy())) return '';
-  return `<div class="aviso-rk"><div>📈 <b>¿Ha salido el ranking de ${esc(nombreMesDe(sig))}?</b></div>
-    <div class="meta">Míralo en la RFET y mete tu posición y puntos.</div>
+  const p = rankingPendiente();
+  if (!p || esLectura() || leerLS(POSPUESTO_KEY, '') === isoLocal(hoy())) return '';
+  const mes = esc(nombreMesDe(p.fecha)), ver = p.version ? ` (versión ${p.version})` : '';
+  const titulo = p.revision ? `Hay una versión nueva del ranking de ${mes}${ver}`
+    : p.version ? `¡Ha salido el ranking de ${mes}${ver}!` : `¿Ha salido el ranking de ${mes}?`;
+  return `<div class="aviso-rk"><div>📈 <b>${titulo}</b></div>
+    <div class="meta">${p.revision ? 'Revisa si han cambiado tu posición o tus puntos.' : 'Míralo en la RFET y mete tu posición y puntos.'}</div>
     <div class="aviso-rk-b"><a class="mini" href="${RFET_RANKING}" target="_blank" rel="noopener">Ver en la RFET</a>
-    <button class="mini pri" data-accion="ranking-meter">Meter mi ranking</button>
-    <button class="mini" data-accion="ranking-luego">Aún no ha salido</button></div></div>`;
+    <button class="mini pri" data-accion="ranking-meter">${p.revision ? 'Revisar mi ranking' : 'Meter mi ranking'}</button>
+    <button class="mini" data-accion="ranking-luego">${p.version ? 'Luego' : 'Aún no ha salido'}</button></div></div>`;
 }
 
 function vistaProximos() {
@@ -604,7 +613,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.accion === 'exportar') exportar();
   else if (b.dataset.accion === 'entrenos') abrirEntrenos();
   else if (b.dataset.accion === 'ranking-luego') { escribirLS(POSPUESTO_KEY, isoLocal(hoy())); render(); }
-  else if (b.dataset.accion === 'ranking-meter') abrirRankingMan(rankingPendiente());
+  else if (b.dataset.accion === 'ranking-meter') abrirRankingMan(rankingPendiente()?.fecha);
   else if (b.dataset.rankingEditar) abrirRankingMan(b.dataset.rankingEditar);
   else if (b.dataset.accion === 'importar') importar();
 });
@@ -664,7 +673,8 @@ dlgRk.addEventListener('close', () => {
   else if (dlgRk.returnValue === 'ok') {
     const posicion = parseInt(f.posicion.value.replace(/\D/g, ''), 10), puntos = parseFloat(f.puntos.value.replace(',', '.')) || 0;
     if (!posicion) return;
-    rankingsMan = [...rankingsMan.filter((x) => x.id !== id), { id, fecha, posicion, puntos }];
+    const v = estado.datos.federado?.rankingVigente;
+    rankingsMan = [...rankingsMan.filter((x) => x.id !== id), { id, fecha, posicion, puntos, ...(v?.fecha === fecha ? { version: v.version } : {}) }];
   } else return;
   aplicarRankingsMan(); guardar(); render();
 });

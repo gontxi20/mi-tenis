@@ -28,6 +28,26 @@ const isoDe = (dmy) => { const [d, m, y] = dmy.split('/'); return `${y}-${m}-${d
 const slug = (s) => sinAcentos(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 
 // ---------- Lectura ----------
+// Página pública de la RFET con el ranking vigente: "Cierre a 31 de octubre de 2026 (versión 4)".
+// Es la señal de que ha salido un ranking nuevo (la lista de iSQUAD está protegida y no se usa).
+const CLASIFICACION = 'https://www.rfet.es/es/clasificacion-nacional.html';
+const MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export function leerVigente(html) {
+  const m = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+    .match(/Cierre a (\d{1,2}) de (\p{L}+) de (\d{4})\s*\(versi[oó]n (\d+)\)/iu);
+  const mes = m && MESES_ES.indexOf(m[2].toLowerCase());
+  if (!m || mes < 0) return null;
+  const fecha = new Date(Date.UTC(+m[3], mes + 1, 0)).toISOString().slice(0, 10);
+  return { fecha, version: +m[4], texto: m[0] };
+}
+async function rankingVigente() {
+  const r = await fetch(CLASIFICACION, { headers: UA });
+  if (!r.ok) throw new Error(`rfet.es ${r.status}`);
+  const v = leerVigente(new TextDecoder('windows-1252').decode(await r.arrayBuffer()));
+  if (!v) throw new Error('rfet.es: no aparece el cierre vigente');
+  return v;
+}
+
 async function leerFicha(idJugador, idRanking) {
   const h = await (await fetch(`${FICHA}?id_jugador=${idJugador}&id_ranking=${idRanking}`, { headers: UA })).text();
   const valor = (etiqueta) => (h.match(new RegExp(etiqueta + '<\\/span>\\s*<span class="stat-value">([^<]+)<')) || [])[1]?.trim();
@@ -131,6 +151,7 @@ async function main() {
   const manualesOtros = (previo.torneos || []).filter((t) => !['excel', 'rfet', 'rfet-insc'].includes(t.origen));
   const estado = { fecha: new Date().toISOString() };
   let ranking = previo.ranking || [];
+  let vigente = previo.rankingVigente || null;
   let jugados = (previo.torneos || []).filter((t) => t.origen === 'rfet');
   let inscritos = (previo.torneos || []).filter((t) => t.origen === 'rfet-insc');
 
@@ -158,6 +179,13 @@ async function main() {
       if (fecha === ultima && f.torneos) jugados = torneosDeFicha(f.torneos);
     }
     estado.ranking = ultima;
+    try {
+      const v = await rankingVigente();
+      const previa = previo.rankingVigente;
+      vigente = { ...v, desde: previa?.fecha === v.fecha && previa?.version === v.version ? previa.desde : new Date().toISOString() };
+    } catch (e) {
+      console.log(`::warning title=RFET ranking vigente::${e.cause?.code || e.message}`);
+    }
     if (process.env.ISQUAD_USER && process.env.ISQUAD_PASS) {
       try {
         const hoy = new Date().toISOString().slice(0, 10);
@@ -185,6 +213,7 @@ async function main() {
     actualizado: new Date().toISOString(),
     estadoRevision: estado,
     ranking: ranking.sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    ...(vigente ? { rankingVigente: vigente } : {}),
     // El Excel se guarda entero para no perder marcadores; la app oculta los que ya vienen de la RFET
     torneos: [...excel.map((t) => ({ ...t, oculto: !excelSinPareja.some((x) => x.id === t.id) })), ...jugados, ...inscritos, ...manualesOtros],
   };

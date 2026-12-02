@@ -1002,5 +1002,11 @@
       "enlace": "https://resultadostenis.isquad.es/1/campeonato/32979",
       "partidos": []
     }
-  ]
+  ],
+  "rankingVigente": {
+    "fecha": "2026-10-31",
+    "version": 4,
+    "texto": "Cierre a 31 de octubre de 2026 (versión 4)",
+    "desde": "2026-12-02T16:55:00.000Z"
+  }
 }
