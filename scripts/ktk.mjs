@@ -95,9 +95,10 @@ const MESES_KTK = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP'
 export function leerProgramados(html, yo, hoy = new Date()) {
   const r = [];
   for (const fila of html.split(/<tr style="text-align: center/).slice(1)) {
-    const m = fila.match(/<td class="[^"]*">([^<]+?)\s*<br>([^<]*)<br>[A-Z]?(\d{1,2})([A-Z]{3})<br>(\d{1,2}:\d{2})?/);
+    const f = fila.replace(/<br\s*\/?>/gi, '<br>');
+    const m = f.match(/<td class="[^"]*">([^<]+?)\s*<br>([^<]*)<br>[A-Z]?(\d{1,2})([A-Z]{3})<br>(\d{1,2}:\d{2})?/);
     if (!m) continue;
-    const nombres = [...fila.matchAll(/<br>([^<]+)<\/td>/g)].map((x) => sinTags(x[1]).trim());
+    const nombres = [...f.matchAll(/<br>([^<]+)<\/td>/g)].map((x) => sinTags(x[1]).trim());
     const i = nombres.findIndex((n) => n.toLowerCase() === yo.toLowerCase());
     if (i < 0 || nombres.length < 2) continue;
     const mes = MESES_KTK.indexOf(m[4]);
