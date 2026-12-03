@@ -72,14 +72,45 @@ async function leerRanking(nombre) {
   return null;
 }
 
-async function leerPendientes() {
+async function leerPendientes(yo) {
   const h = await (await pedir('/schedule.php')).text();
   const div = (h.match(/<div id="pending"[\s\S]*?<\/div>/) || [''])[0];
-  return [...div.matchAll(/<span([^>]*)>/g)].map((m) => {
+  const pendientes = [...div.matchAll(/<span([^>]*)>/g)].map((m) => {
     const rival = (m[1].match(/data-rival="([^"]*)"/) || [])[1];
     const track = (m[1].match(/data-trackname="([^"]*)"/) || [])[1];
     return rival && track ? { rival: sinTags(rival), track } : null;
   }).filter(Boolean);
+  // Partidos ya fechados ("Próximos Partidos"): se les pone día, hora y sitio
+  for (const pr of leerProgramados(h, yo)) {
+    const p = pendientes.find((x) => x.track === pr.track);
+    if (p) Object.assign(p, { rival: pr.rival, fecha: pr.fecha, pista: pr.pista });
+    else pendientes.push(pr);
+  }
+  return pendientes;
+}
+
+// Tabla "Próximos Partidos" de schedule.php: una fila por partido fechado
+//   <td>Udakorn</td> … <td class="uso">USO 2026 SF <br>Basauri<br>L07DIC<br>10:00<br>… <td>…<br>Gonabadiaurresti</td>
+const MESES_KTK = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+export function leerProgramados(html, yo, hoy = new Date()) {
+  const r = [];
+  for (const fila of html.split(/<tr style="text-align: center/).slice(1)) {
+    const m = fila.match(/<td class="[^"]*">([^<]+?)\s*<br>([^<]*)<br>[A-Z]?(\d{1,2})([A-Z]{3})<br>(\d{1,2}:\d{2})?/);
+    if (!m) continue;
+    const nombres = [...fila.matchAll(/<br>([^<]+)<\/td>/g)].map((x) => sinTags(x[1]).trim());
+    const i = nombres.findIndex((n) => n.toLowerCase() === yo.toLowerCase());
+    if (i < 0 || nombres.length < 2) continue;
+    const mes = MESES_KTK.indexOf(m[4]);
+    if (mes < 0) continue;
+    // El año no viene: el más cercano a hoy (un partido de enero visto en diciembre es del año siguiente)
+    let anio = hoy.getFullYear();
+    const dif = mes - hoy.getMonth();
+    if (dif < -6) anio++; else if (dif > 6) anio--;
+    const dia = `${anio}-${String(mes + 1).padStart(2, '0')}-${String(+m[3]).padStart(2, '0')}`;
+    r.push({ track: sinTags(m[1]).trim(), rival: nombres[i === 0 ? nombres.length - 1 : 0], pista: sinTags(m[2]).trim() || undefined,
+      fecha: m[5] ? `${dia}T${m[5].padStart(5, '0')}` : dia });
+  }
+  return r;
 }
 
 // ---------- Cuadros (gs.php): el rival real de un partido pendiente ----------
@@ -192,7 +223,7 @@ export function construir(filas, pendientes, ranking, previo, hoy = new Date()) 
     // Ya jugado: en un cuadro, misma ronda; en una jornada de liga, mismo rival
     const esLiga = id.startsWith('ktk-j');
     if (t.partidos.some((x) => x.ronda === ronda && (!esLiga || x.rival === p.rival))) continue;
-    t.partidos.push({ fecha: '', ronda, rival: p.rival, ...(p.fechaLimite ? { fechaLimite: p.fechaLimite } : {}) });
+    t.partidos.push({ fecha: p.fecha || '', ronda, rival: p.rival, ...(p.pista ? { pista: p.pista } : {}), ...(p.fechaLimite ? { fechaLimite: p.fechaLimite } : {}) });
     t.estado = 'proximo';
     torneos.set(id, t);
   }
@@ -230,7 +261,7 @@ async function main() {
     filas = await leerPartidos();
     if (!filas.length) throw new Error('KTK: no se leyó ningún partido (¿ha cambiado la web?)');
     const yo = process.env.KTK_NOMBRE || KTK_USER;
-    pendientes = await corregirPendientes(await leerPendientes(), yo);
+    pendientes = await corregirPendientes(await leerPendientes(yo), yo);
     ranking = await leerRanking(yo);
   }
   const datos = construir(filas, pendientes, ranking, previo);
