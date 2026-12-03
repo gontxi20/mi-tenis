@@ -1247,6 +1247,7 @@ document.addEventListener('click', async (e) => {
 const dlgEd = $('#dlg-editar');
 let editandoId = null, valoresIniciales = {};
 const todosTorneos = () => [...torneosDe('federado'), ...torneosDe('otros')];
+let editandoProgramado = false;
 function abrirEditor(tipo, ref) {
   const f = dlgEd.querySelector('form');
   f.reset();
@@ -1265,16 +1266,25 @@ function abrirEditor(tipo, ref) {
   } else {
     const p = [...partidosDe('federado'), ...partidosDe('otros')].find((x) => x.clave === ref); if (!p) return;
     editandoId = 'P:' + p.clave; original = p;
-    f.fecha.value = (p.fecha || '').length === 7 ? p.fecha + '-01' : (p.fecha || '').slice(0, 10);
+    // Antes de jugarse solo se edita la programación (con hora y sede); el resultado, cuando ya ha empezado
+    const programado = !jugado(p);
+    editandoProgramado = programado && !empezado(p);
+    f.fecha.type = programado ? 'datetime-local' : 'date';
+    f.fecha.value = programado ? (p.fecha ? (p.fecha.length === 10 ? p.fecha + 'T10:00' : p.fecha.slice(0, 16)) : '')
+      : (p.fecha || '').length === 7 ? p.fecha + '-01' : (p.fecha || '').slice(0, 10);
+    f.pista.value = p.pista || '';
+    f.pista.closest('label').hidden = !programado;
+    f.resultado.closest('label').hidden = editandoProgramado;
+    f.ganado.closest('label').hidden = editandoProgramado;
     f.ronda.value = p.ronda || ''; f.rival.value = p.rival || ''; f.resultado.value = p.resultado || '';
     f.rankingRival.value = p.rankingRival || '';
     f.ganado.checked = !!p.ganado;
-    dlgEd.querySelector('h2').textContent = 'Editar partido';
+    dlgEd.querySelector('h2').textContent = editandoProgramado ? 'Editar programación' : 'Editar partido';
   }
   // Lo que muestra el formulario al abrir, para guardar solo lo cambiado
   valoresIniciales = editandoId.startsWith('T:')
     ? { nombre: f.nombre.value, tipo: f.tipo.value, fechaInicio: f.inicio.value, fechaFin: f.fin.value, sede: f.sede.value }
-    : { fecha: f.fecha.value, ronda: f.ronda.value, rival: f.rival.value, resultado: f.resultado.value, ganado: f.ganado.checked, rankingRival: f.rankingRival.value };
+    : { fecha: f.fecha.value, ronda: f.ronda.value, rival: f.rival.value, resultado: f.resultado.value, ganado: f.ganado.checked, rankingRival: f.rankingRival.value, pista: f.pista.value };
   dlgEd.querySelector('#restaurar').hidden = !correcciones.some((c) => c.id === editandoId);
   dlgEd.showModal();
 }
@@ -1287,7 +1297,9 @@ dlgEd.addEventListener('close', () => {
   const f = dlgEd.querySelector('form');
   const c = editandoId.startsWith('T:')
     ? { nombre: f.nombre.value.trim(), ...(f.tipo.closest('label').hidden ? {} : { tipo: f.tipo.value }), fechaInicio: f.inicio.value, fechaFin: f.fin.value || f.inicio.value, sede: f.sede.value.trim() || undefined }
-    : { fecha: f.fecha.value, ronda: f.ronda.value.trim(), rival: f.rival.value.trim(), resultado: f.resultado.value.trim() || undefined, ganado: f.resultado.value.trim() ? f.ganado.checked : undefined, rankingRival: f.rankingRival.value.trim() };
+    : { fecha: f.fecha.value, ronda: f.ronda.value.trim(), rival: f.rival.value.trim(), rankingRival: f.rankingRival.value.trim(), pista: f.pista.value.trim(),
+      // Un partido que aún no ha empezado no puede tener resultado
+      ...(editandoProgramado ? {} : { resultado: f.resultado.value.trim() || undefined, ganado: f.resultado.value.trim() ? f.ganado.checked : undefined }) };
   // Solo se guarda lo que de verdad ha cambiado (p. ej. no inventa un día si solo se conocía el mes)
   for (const k of Object.keys(c)) if (c[k] === undefined || c[k] === '' || c[k] === valoresIniciales[k]) delete c[k];
   const previa = correcciones.find((x) => x.id === editandoId);

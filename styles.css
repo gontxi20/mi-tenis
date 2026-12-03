@@ -340,3 +340,4 @@ body.lectura [data-accion=restaurar-hitos], body.lectura .pie, body.lectura #dlg
 .mini.pri { background: var(--brand); color: #fff; border-color: var(--brand); }
 body.lectura [data-ranking-editar] { display: none !important; }
 #dlg [hidden] { display: none !important; }
+dialog [hidden] { display: none !important; }
