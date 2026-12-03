@@ -2,7 +2,7 @@ name: Revisión diaria
 
 on:
   schedule:
-    - cron: '0 6 * * *'   # cada día a las 7:00 (hora peninsular en invierno)
+    - cron: '5 * * * *'   # cada hora; scripts/ktk-toca.mjs decide si toca (7:00 y 3 h después de cada partido)
   workflow_dispatch: {}    # también se puede lanzar a mano desde la pestaña Actions
   push:                    # y cuando cambian los scripts, para probarlos
     branches: [main]
@@ -21,8 +21,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: ¿Toca revisar?
+        id: toca
+        run: node scripts/ktk-toca.mjs
       - name: KTK
         id: ktk
+        if: steps.toca.outputs.toca == 'true'
         continue-on-error: true
         env:
           KTK_USER: ${{ secrets.KTK_USER }}
@@ -30,6 +34,7 @@ jobs:
         run: node scripts/ktk.mjs
       # La RFET (iSQUAD) no acepta conexiones desde los servidores de GitHub: scripts/rfet.mjs se ejecuta desde otro sitio.
       - name: Guardar cambios
+        if: steps.toca.outputs.toca == 'true'
         run: |
           git config user.name "revision-diaria"
           git config user.email "actions@users.noreply.github.com"

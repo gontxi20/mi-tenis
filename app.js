@@ -142,11 +142,17 @@ function htmlPartido(p, mostrarTorneo = false) {
     ${htmlFotos(fotosDe(p.clave))}
     <div class="acc-partido">${jugado(p) ? `<button class="mini-link" data-foto="${esc(p.clave)}">📷 Foto</button>
       <button class="mini-link" data-a-recuerdo="${esc(p.clave)}">⭐ A recuerdos</button>` : ''}
+    ${!jugado(p) && p.manual && empezado(p) ? `<button class="mini pri" data-resultado="${esc(p.id)}">🎾 Poner resultado</button>` : ''}
     ${p.clave ? `<button class="mini-link" data-editar-partido="${esc(p.clave)}">✏️ Editar</button>` : ''}
     ${p.manual ? `<button class="borrar" data-borrar="${esc(p.id)}">Borrar</button>` : ''}</div></div>
     <span class="res">${esc(p.resultado || '')}</span>
   </div>`;
 }
+
+// Un partido programado ya ha empezado (se puede poner el resultado)
+const empezado = (p) => !!p.fecha && new Date(p.fecha.length === 10 ? p.fecha + 'T00:00' : p.fecha) <= hoy();
+const RONDAS_ORDEN = ['1ª ronda', '2ª ronda', '3ª ronda', 'Octavos', 'Cuartos', 'Semifinal', 'Final'];
+const siguienteRonda = (r) => { const i = RONDAS_ORDEN.indexOf(r); return i >= 0 && i < RONDAS_ORDEN.length - 1 ? RONDAS_ORDEN[i + 1] : null; };
 
 const esFederado = (t) => !t.competicion && !t.manual || t.competicion === 'Federado';
 
@@ -178,7 +184,7 @@ function detalleTorneo(t) {
     ${t.nota ? `<div class="meta">${esc(t.nota)}</div>` : ''}
     ${t.cuadroPublicado && t.esProximo ? `<div class="aviso-cuadro">📋 Cuadro publicado el ${esc(fFecha(t.cuadroPublicado))}: mira tu día y hora</div>` : ''}
     ${t.enlace ? `<div class="meta"><a href="${esc(t.enlace)}" target="_blank" rel="noopener">Ver cuadro y orden de juego ›</a></div>` : ''}
-    <div class="acc-torneo"><button class="mini pri" data-anadir-partido="${esc(t.id)}">+ Añadir partido</button>
+    <div class="acc-torneo"><button class="mini pri" data-anadir-partido="${esc(t.id)}">+ Programar partido</button>
     <button class="mini" data-editar-torneo="${esc(t.id)}">✏️ Editar torneo</button>
     ${t.torneoMan ? `<button class="mini" data-borrar-torneo="${esc(t.id)}">🗑️ Borrar</button>` : ''}
     ${t.partidos.some(jugado) ? `<button class="mini" data-torneo-recuerdo="${esc(t.id)}">⭐ A recuerdos</button>` : ''}</div>
@@ -623,6 +629,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.accion === 'ranking-luego') { escribirLS(POSPUESTO_KEY, isoLocal(hoy())); render(); }
   else if (b.dataset.accion === 'ranking-meter') abrirRankingMan(rankingPendiente()?.fecha);
   else if (b.dataset.rankingEditar) abrirRankingMan(b.dataset.rankingEditar);
+  else if (b.dataset.resultado) abrirResultado(b.dataset.resultado);
   else if (b.dataset.anadirPartido) { const t = todosTorneos().find((x) => x.id === b.dataset.anadirPartido); if (t) abrirPartido(t); }
   else if (b.dataset.borrarTorneo) {
     const id = b.dataset.borrarTorneo, t = todosTorneos().find((x) => x.id === id);
@@ -663,7 +670,7 @@ dlgT.addEventListener('close', () => {
 
 // Añadir partido: desde un torneo (ya sabe cuál) o suelto
 let torneoDelPartido = null;
-function abrirPartido(t) {
+function abrirPartido(t, ronda) {
   torneoDelPartido = t;
   const f = $('#form-partido');
   f.reset();
@@ -671,10 +678,11 @@ function abrirPartido(t) {
   f.torneo.value = t ? t.nombre : '';
   f.torneo.required = !t;
   dlg.querySelectorAll('[data-sin-torneo]').forEach((el) => { el.hidden = !!t; });
-  dlg.querySelector('h2').textContent = t ? `Partido en ${t.nombre}` : 'Añadir partido';
+  dlg.querySelector('h2').textContent = ronda ? `${ronda} en ${t.nombre}` : t ? `Programar partido en ${t.nombre}` : 'Programar partido';
+  if (ronda) f.ronda.value = ronda;
   // Sugiere los torneos ya apuntados a mano, para que los partidos se agrupen en el mismo
   $('#torneos-previos').innerHTML = [...new Set([...manuales.map((m) => m.torneo), ...torneosMan.map((x) => x.nombre)])].map((n) => `<option value="${esc(n)}">`).join('');
-  $('#ronda-otro').hidden = true;
+  $('#ronda-otro').hidden = f.ronda.value !== 'otro';
   // Fecha por defecto: el primer día del torneo a las 10:00 si aún no ha pasado; si no, ahora
   const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   f.fecha.value = t?.fechaInicio?.length === 10 && t.fechaInicio > ahora.slice(0, 10) ? t.fechaInicio + 'T10:00' : ahora;
@@ -698,13 +706,33 @@ dlg.addEventListener('close', () => {
     fecha: f.fecha.value,
     ronda: f.ronda.value === 'otro' ? f.rondaOtro.value.trim() : f.ronda.value,
     rival: f.rival.value.trim(),
-    resultado: f.resultado.value.trim() || undefined,
-    ganado: f.resultado.value.trim() ? f.ganado.checked : undefined,
+    ...(f.pista.value.trim() ? { pista: f.pista.value.trim() } : {}),
   });
   guardar();
   if (estado.vista !== 'proximos') estado.seccion = seccion;
   estado.torneoAbierto = t?.id || null;
   render();
+});
+
+// ---------- Resultado de un partido programado ----------
+const dlgRes = $('#dlg-resultado');
+let partidoRes = null;
+function abrirResultado(id) {
+  const m = manuales.find((x) => x.id === id); if (!m) return;
+  partidoRes = m;
+  const f = dlgRes.querySelector('form'); f.reset();
+  $('#res-partido').textContent = [m.torneo, m.ronda, 'vs ' + m.rival].filter(Boolean).join(' · ');
+  dlgRes.showModal();
+}
+dlgRes.addEventListener('close', () => {
+  if (dlgRes.returnValue !== 'ok' || !partidoRes) return;
+  const f = dlgRes.querySelector('form'), m = partidoRes;
+  manuales = manuales.map((x) => x.id === m.id ? { ...x, resultado: f.resultado.value.trim(), ganado: f.ganado.checked, subido: false } : x);
+  guardar(); estado.torneoAbierto = m.torneoId || null; render();
+  // Si gana en un torneo federado, a programar la siguiente ronda
+  const t = todosTorneos().find((x) => x.partidos.some((p) => p.id === m.id));
+  const sig = siguienteRonda(m.ronda);
+  if (f.ganado.checked && t && esFederado(t) && sig && !t.partidos.some((p) => p.ronda === sig)) abrirPartido(t, sig);
 });
 
 // ---------- Ranking a mano ----------

@@ -285,7 +285,7 @@ dialog input[type=range] { padding: 0; }
 .top-fila h1 { margin-bottom: 8px; }
 
 /* Lucía: solo mirar */
-body.lectura .fab, body.lectura [data-borrar], body.lectura [data-anadir-partido], body.lectura [data-borrar-torneo], body.lectura [data-editar-torneo], body.lectura [data-editar-partido],
+body.lectura .fab, body.lectura [data-borrar], body.lectura [data-anadir-partido], body.lectura [data-resultado], body.lectura [data-borrar-torneo], body.lectura [data-editar-torneo], body.lectura [data-editar-partido],
 body.lectura [data-foto], body.lectura [data-a-recuerdo], body.lectura [data-torneo-recuerdo], body.lectura [data-accion=entrenos],
 body.lectura [data-accion=recuerdo], body.lectura [data-editar-recuerdo], body.lectura [data-borrar-recuerdo], body.lectura [data-recortar],
 body.lectura [data-accion=restaurar-hitos], body.lectura .pie, body.lectura #dlg-foto [value=quitar], body.lectura #dlg-foto [value=recortar] { display: none !important; }

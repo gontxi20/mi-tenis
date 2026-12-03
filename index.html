@@ -39,7 +39,7 @@
 
   <dialog id="dlg">
     <form id="form-partido" method="dialog">
-      <h2>Añadir partido</h2>
+      <h2>Programar partido</h2>
       <label data-sin-torneo>Sección
         <select name="seccion"><option value="otros">Otros</option><option value="federado">Federado</option></select>
       </label>
@@ -57,7 +57,20 @@
       </label>
       <label id="ronda-otro" hidden>Escribe la ronda <input name="rondaOtro" placeholder="Jornada 4, Grupo A…"></label>
       <label>Rival <input name="rival" required></label>
-      <label>Resultado <input name="resultado" placeholder="6-3 6-4 (vacío si aún no se ha jugado)"></label>
+      <label>Sede (opcional) <input name="pista" placeholder="Club, pista…"></label>
+      <div class="meta">El resultado se pone cuando el partido ya ha empezado.</div>
+      <div class="acciones">
+        <button value="cancel" formnovalidate class="sec">Cancelar</button>
+        <button value="ok" class="pri">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-resultado">
+    <form method="dialog">
+      <h2>Resultado</h2>
+      <div class="meta" id="res-partido"></div>
+      <label>Resultado <input name="resultado" placeholder="6-3 6-4" required></label>
       <label class="check"><input name="ganado" type="checkbox"> Gané</label>
       <div class="acciones">
         <button value="cancel" formnovalidate class="sec">Cancelar</button>
@@ -79,8 +92,8 @@
       <label>Empieza <input name="inicio" type="date" required></label>
       <label>Termina <input name="fin" type="date"></label>
       <label>Sede (opcional) <input name="sede" placeholder="Club…"></label>
-      <div class="meta">Luego, dentro del torneo, pulsa «+ Añadir partido» para cada ronda.</div>
-      <button type="button" class="mini-link" data-partido-suelto>¿Solo un partido suelto? Añadir partido</button>
+      <div class="meta">Luego, dentro del torneo, pulsa «+ Programar partido» para cada ronda.</div>
+      <button type="button" class="mini-link" data-partido-suelto>¿Solo un partido suelto? Programar partido</button>
       <div class="acciones">
         <button value="cancel" formnovalidate class="sec">Cancelar</button>
         <button value="ok" class="pri">Guardar</button>
