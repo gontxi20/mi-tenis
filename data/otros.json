@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-03T07:44:15.896Z",
+  "actualizado": "2026-12-03T07:45:55.145Z",
   "ranking": [
     {
       "fecha": "2026-11-30",
@@ -60,14 +60,15 @@
           "duracion": "1h19m"
         },
         {
-          "fecha": "",
+          "fecha": "2026-12-07T10:00",
           "ronda": "SF",
           "rival": "Udakorn",
+          "pista": "Basauri",
           "fechaLimite": "2026-12-20"
         }
       ],
       "fechaInicio": "2026-10-06",
-      "fechaFin": "2026-11-27"
+      "fechaFin": "2026-12-07T10:00"
     },
     {
       "id": "ktk-mc-2026",
