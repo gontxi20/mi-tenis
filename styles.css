@@ -341,3 +341,12 @@ body.lectura [data-accion=restaurar-hitos], body.lectura .pie, body.lectura #dlg
 body.lectura [data-ranking-editar] { display: none !important; }
 #dlg [hidden] { display: none !important; }
 dialog [hidden] { display: none !important; }
+
+/* Marcador por sets */
+.marcador { display: grid; gap: 6px; margin: 6px 0; }
+.mc-fila { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 8px; align-items: center; }
+.mc-fila > span { font-size: 13px; color: var(--muted, #777); }
+.mc-cab b { text-align: center; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-fila select { font-size: 17px; padding: 6px; text-align: center; }
+.mc-tipo { display: flex; gap: 14px; margin: 4px 0; }
+#mc-estado { font-weight: 600; }

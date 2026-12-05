@@ -70,11 +70,25 @@
     <form method="dialog">
       <h2>Resultado</h2>
       <div class="meta" id="res-partido"></div>
-      <label>Resultado <input name="resultado" placeholder="6-3 6-4" required></label>
-      <label class="check"><input name="ganado" type="checkbox"> Gané</label>
+      <div class="marcador">
+        <div class="mc-fila mc-cab"><span></span><b id="mc-yo">Yo</b><b id="mc-rival">Rival</b></div>
+        <div class="mc-fila" data-set="0"><span>Set 1</span><select data-lado="yo"></select><select data-lado="el"></select></div>
+        <div class="mc-fila" data-set="1"><span>Set 2</span><select data-lado="yo"></select><select data-lado="el"></select></div>
+        <div id="mc-tercero" hidden>
+          <div class="mc-tipo"><label class="check"><input type="radio" name="tipo3" value="stb" checked> Super tiebreak</label>
+            <label class="check"><input type="radio" name="tipo3" value="set"> Set normal</label></div>
+          <div class="mc-fila" data-set="2"><span id="mc-t3">Super TB</span><select data-lado="yo"></select><select data-lado="el"></select></div>
+        </div>
+      </div>
+      <div class="meta" id="mc-estado"></div>
+      <label class="check"><input name="otro" type="checkbox"> W.O. o retirada</label>
+      <div id="mc-otro" hidden>
+        <label>Resultado <input name="resultado" placeholder="6-3 2-1 ret."></label>
+        <label class="check"><input name="ganado" type="checkbox"> Gané</label>
+      </div>
       <div class="acciones">
         <button value="cancel" formnovalidate class="sec">Cancelar</button>
-        <button value="ok" class="pri">Guardar</button>
+        <button value="ok" class="pri" id="mc-ok">Guardar</button>
       </div>
     </form>
   </dialog>

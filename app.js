@@ -97,9 +97,11 @@ function torneosDe(seccion) {
     t.fechaFin ||= fechas.at(-1)?.slice(0, 10);
     const pendientes = t.partidos.some((p) => !jugado(p));
     const fin = t.fechaFin && t.fechaFin.length === 10 ? new Date(t.fechaFin + 'T23:59') : null;
-    // Un torneo apuntado a mano con todos sus partidos jugados ya es histórico, aunque acabara hoy
-    const terminadoAMano = t.manual && t.partidos.length && !pendientes;
-    t.esProximo = t.estado === 'proximo' || pendientes || (!terminadoAMano && !!fin && fin >= hoy());
+    // Se acaba el torneo: perdiste una eliminatoria o ya jugaste la final
+    const cerrado = t.partidos.some((p) => jugado(p) && ((!p.ganado && esEliminatoria(p.ronda)) || esFinal(p.ronda)));
+    // Partidos sueltos apuntados a mano (sin torneo creado) con todo jugado: ya es histórico
+    const terminadoAMano = t.manual && !t.torneoMan && !t.estado && t.partidos.length && !pendientes;
+    t.esProximo = !cerrado && (t.estado === 'proximo' || pendientes || (!terminadoAMano && !!fin && fin >= hoy()));
   }
   return base;
 }
@@ -149,6 +151,9 @@ function htmlPartido(p, mostrarTorneo = false) {
   </div>`;
 }
 
+// Rondas de cuadro (no liga ni grupos): perder ahí te elimina
+const esFinal = (r) => /^(f|final)$/i.test((r || '').trim());
+const esEliminatoria = (r) => !!r && !/grupo|jornada|liga|amistoso|reto|consolaci/i.test(r);
 // Un partido programado ya ha empezado (se puede poner el resultado)
 const empezado = (p) => !!p.fecha && new Date(p.fecha.length === 10 ? p.fecha + 'T00:00' : p.fecha) <= hoy();
 const RONDAS_ORDEN = ['1ª ronda', '2ª ronda', '3ª ronda', 'Octavos', 'Cuartos', 'Semifinal', 'Final'];
@@ -715,24 +720,82 @@ dlg.addEventListener('close', () => {
 });
 
 // ---------- Resultado de un partido programado ----------
+// Marcador por sets con desplegables: solo deja resultados posibles.
+// Set: 6-0…6-4, 7-5, 7-6 (y al revés). Super tiebreak: a 10 con 2 de diferencia.
 const dlgRes = $('#dlg-resultado');
 let partidoRes = null;
+const filaSet = (k) => dlgRes.querySelector(`.mc-fila[data-set="${k}"]`);
+const tipoSet = (k) => k === 2 && dlgRes.querySelector('[name=tipo3]:checked').value === 'stb' ? 'stb' : 'set';
+function setValido(a, b, tipo) {
+  const [hi, lo] = a > b ? [a, b] : [b, a];
+  if (tipo === 'stb') return hi >= 10 && hi - lo >= 2 && (hi === 10 || hi - lo === 2);
+  return (hi === 6 && lo <= 4) || (hi === 7 && (lo === 5 || lo === 6));
+}
+function opcionesSet(k) {
+  const tipo = tipoSet(k), max = tipo === 'stb' ? 20 : 7;
+  const [sa, sb] = filaSet(k).querySelectorAll('select');
+  for (const [sel, otro] of [[sa, sb], [sb, sa]]) {
+    const v = sel.value, o = otro.value === '' ? null : +otro.value;
+    sel.innerHTML = '<option value="">–</option>' + Array.from({ length: max + 1 }, (_, n) => n)
+      .filter((n) => o === null ? Array.from({ length: max + 1 }, (_, x) => x).some((x) => setValido(n, x, tipo)) : setValido(n, o, tipo))
+      .map((n) => `<option${String(n) === v ? ' selected' : ''}>${n}</option>`).join('');
+  }
+}
+function leerMarcador() {
+  const sets = [];
+  for (const k of [0, 1, 2]) {
+    if (k === 2 && $('#mc-tercero').hidden) break;
+    const [a, b] = [...filaSet(k).querySelectorAll('select')].map((x) => x.value);
+    if (a === '' || b === '') return { sets, completo: false };
+    sets.push([+a, +b]);
+  }
+  const yo = sets.filter(([a, b]) => a > b).length, el = sets.length - yo;
+  return { sets, completo: yo === 2 || el === 2, ganado: yo === 2 };
+}
+function pintarMarcador() {
+  const otro = dlgRes.querySelector('[name=otro]').checked;
+  $('#mc-otro').hidden = !otro;
+  dlgRes.querySelector('.marcador').hidden = otro;
+  const m = leerMarcador();
+  // Tercer set solo si va 1-1
+  const s1 = m.sets[0], s2 = m.sets[1];
+  const empate = s1 && s2 && (s1[0] > s1[1]) !== (s2[0] > s2[1]);
+  $('#mc-tercero').hidden = !empate;
+  $('#mc-t3').textContent = tipoSet(2) === 'stb' ? 'Super TB' : 'Set 3';
+  const r = leerMarcador();
+  $('#mc-estado').textContent = otro ? '' : r.completo ? (r.ganado ? '✅ Ganaste' : '❌ Perdiste') : '';
+  $('#mc-ok').disabled = otro ? !dlgRes.querySelector('[name=resultado]').value.trim() : !r.completo;
+}
 function abrirResultado(id) {
   const m = manuales.find((x) => x.id === id); if (!m) return;
   partidoRes = m;
   const f = dlgRes.querySelector('form'); f.reset();
-  $('#res-partido').textContent = [m.torneo, m.ronda, 'vs ' + m.rival].filter(Boolean).join(' · ');
+  $('#res-partido').textContent = [m.torneo, m.ronda].filter(Boolean).join(' · ');
+  $('#mc-yo').textContent = sesion === 'gonzalo' ? 'Gonzalo' : 'Yo';
+  $('#mc-rival').textContent = m.rival || 'Rival';
+  for (const k of [0, 1, 2]) { filaSet(k).querySelectorAll('select').forEach((x) => { x.innerHTML = ''; }); opcionesSet(k); }
+  pintarMarcador();
   dlgRes.showModal();
 }
+dlgRes.addEventListener('change', (e) => {
+  const fila = e.target.closest('.mc-fila');
+  if (fila) opcionesSet(+fila.dataset.set);
+  if (e.target.name === 'tipo3') { filaSet(2).querySelectorAll('select').forEach((x) => { x.value = ''; }); opcionesSet(2); }
+  pintarMarcador();
+});
+dlgRes.querySelector('[name=resultado]').addEventListener('input', pintarMarcador);
 dlgRes.addEventListener('close', () => {
   if (dlgRes.returnValue !== 'ok' || !partidoRes) return;
   const f = dlgRes.querySelector('form'), m = partidoRes;
-  manuales = manuales.map((x) => x.id === m.id ? { ...x, resultado: f.resultado.value.trim(), ganado: f.ganado.checked, subido: false } : x);
+  let resultado, ganado;
+  if (f.otro.checked) { resultado = f.resultado.value.trim(); ganado = f.ganado.checked; }
+  else { const r = leerMarcador(); if (!r.completo) return; resultado = r.sets.map(([a, b]) => `${a}-${b}`).join(' '); ganado = r.ganado; }
+  manuales = manuales.map((x) => x.id === m.id ? { ...x, resultado, ganado, subido: false } : x);
   guardar(); estado.torneoAbierto = m.torneoId || null; render();
-  // Si gana en un torneo federado, a programar la siguiente ronda
+  // Si gana en un torneo federado, a programar la siguiente ronda (si pierde o era la final, el torneo se cierra solo)
   const t = todosTorneos().find((x) => x.partidos.some((p) => p.id === m.id));
   const sig = siguienteRonda(m.ronda);
-  if (f.ganado.checked && t && esFederado(t) && sig && !t.partidos.some((p) => p.ronda === sig)) abrirPartido(t, sig);
+  if (ganado && t && esFederado(t) && sig && !t.partidos.some((p) => p.ronda === sig)) abrirPartido(t, sig);
 });
 
 // ---------- Ranking a mano ----------
