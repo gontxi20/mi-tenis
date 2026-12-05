@@ -52,7 +52,9 @@
       "torneoId": "rfet-insc-134614",
       "fecha": "2026-12-05T10:45",
       "ronda": "Octavos",
-      "rival": "Rodri"
+      "rival": "Rodri",
+      "resultado": "6-7 6-4 (6-10)",
+      "ganado": false
     }
   ],
   "entrenos": [
