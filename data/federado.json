@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-07T12:58:57.620Z",
+  "actualizado": "2026-12-08T09:40:46.189Z",
   "estadoRevision": {
-    "fecha": "2026-12-07T12:58:54.764Z",
+    "fecha": "2026-12-08T09:40:44.786Z",
     "ranking": "2026-10-31"
   },
   "ranking": [
@@ -71,9 +71,9 @@
   ],
   "rankingVigente": {
     "fecha": "2026-10-31",
-    "version": 4,
-    "texto": "Cierre a 31 de octubre de 2026 (versión 4)",
-    "desde": "2026-12-02T16:55:00.000Z"
+    "version": 5,
+    "texto": "Cierre a 31 de octubre de 2026 (versión 5)",
+    "desde": "2026-12-08T09:40:46.188Z"
   },
   "torneos": [
     {
