@@ -55,6 +55,17 @@
       "rival": "Rodri",
       "resultado": "6-7 6-4 (6-10)",
       "ganado": false
+    },
+    {
+      "id": "m1796829234528",
+      "seccion": "federado",
+      "competicion": "Federado",
+      "torneo": "Masters Bizkaia",
+      "torneoId": "tm1796829209955",
+      "fecha": "2026-12-11T18:00",
+      "ronda": "Cuartos",
+      "rival": "Jon Subinas",
+      "pista": "San Ignacio"
     }
   ],
   "entrenos": [
