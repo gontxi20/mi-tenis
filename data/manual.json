@@ -224,7 +224,17 @@
     }
   ],
   "rankings": [],
-  "torneos": [],
+  "torneos": [
+    {
+      "id": "tm1796829209955",
+      "seccion": "federado",
+      "nombre": "Masters Bizkaia",
+      "fechaInicio": "2026-12-11",
+      "fechaFin": "2026-12-13",
+      "tipo": "CAMP",
+      "sede": "San Ignacio"
+    }
+  ],
   "acceso": {
     "salt": "1342479250-427838806-2177281968-591625800",
     "hash": "3480dac100af9a1175e30b084c38a260381d6d4ce6a83b3f2cf4d54ff3250bf7"
