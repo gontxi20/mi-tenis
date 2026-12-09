@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-08T09:40:46.189Z",
+  "actualizado": "2026-12-09T08:40:10.330Z",
   "estadoRevision": {
-    "fecha": "2026-12-08T09:40:44.786Z",
+    "fecha": "2026-12-09T08:40:08.893Z",
     "ranking": "2026-10-31"
   },
   "ranking": [
@@ -996,17 +996,6 @@
           "rankingRival": "3014"
         }
       ]
-    },
-    {
-      "id": "rfet-insc-134614",
-      "origen": "rfet-insc",
-      "nombre": "X Torneo de Navidad Open Absoluto 2026 (1-3)",
-      "fechaInicio": "2026-12-05",
-      "fechaFin": "2026-12-08",
-      "estado": "proximo",
-      "categoria": "Absoluta M",
-      "enlace": "https://resultadostenis.isquad.es/1/campeonato/32979",
-      "partidos": []
     }
   ]
 }
