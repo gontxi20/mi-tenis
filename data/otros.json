@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-10T08:36:52.794Z",
+  "actualizado": "2026-12-10T08:40:20.348Z",
   "ranking": [
     {
       "fecha": "2026-11-30",
@@ -74,14 +74,15 @@
           "duracion": "0h31m"
         },
         {
-          "fecha": "",
+          "fecha": "2026-12-17T13:00",
           "ronda": "F",
           "rival": "Damian",
+          "pista": "Txurdinaga",
           "fechaLimite": "2027-01-03"
         }
       ],
       "fechaInicio": "2026-10-06",
-      "fechaFin": "2026-12-09"
+      "fechaFin": "2026-12-17T13:00"
     },
     {
       "id": "ktk-mc-2026",
