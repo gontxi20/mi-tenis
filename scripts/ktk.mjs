@@ -55,7 +55,9 @@ async function leerPartidos() {
       const [rival, marcador] = spans(tds[1][2]);
       const gano = /#8AB480/i.test(tds[1][1]) ? 1 : 0;
       const dur = sinTags((tds[1][2].match(/<div[^>]*>([\s\S]*?)<\/div>/) || [])[1] || '');
-      return [fecha, codigo, rival, marcador, gano, dur];
+      // Filas raras (sin fecha o sin código de torneo) se saltan en vez de romper la revisión
+      if (!fecha || !codigo || !rival) return null;
+      return [fecha, codigo, rival, marcador || '', gano, dur];
     }).filter(Boolean);
     if (!nuevas.length) break;
     filas.push(...nuevas);
@@ -270,4 +272,4 @@ async function main() {
   console.log(`::notice title=KTK::${filas.length} partidos, ${pendientes.length} pendientes, ranking ${ranking ? '#' + ranking.posicion : 'no encontrado'}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { const c = e.cause ? ` (${e.cause.code || ''} ${e.cause.message || ''} en ${e.cause.host || e.cause.hostname || ''})` : ''; console.error(`::error title=KTK::${e.message}${c}`); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { const c = e.cause ? ` (${e.cause.code || ''} ${e.cause.message || ''} en ${e.cause.host || e.cause.hostname || ''})` : ''; console.error(`::error title=KTK::${e.message}${c}`); console.error(e.stack); process.exit(1); });

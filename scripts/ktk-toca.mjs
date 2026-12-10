@@ -17,8 +17,12 @@ function instanteMadrid(local) {
 export async function toca(ahora = new Date(), evento = process.env.GITHUB_EVENT_NAME) {
   if (evento && evento !== 'schedule') return { toca: true, motivo: evento };
   const horaMadrid = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }).format(ahora);
-  if (horaMadrid === 7) return { toca: true, motivo: 'revisión de la mañana' };
   const datos = JSON.parse(await readFile(new URL('../data/otros.json', import.meta.url), 'utf8'));
+  // GitHub no lanza el cron horario a su hora (a veces solo 2-3 veces al día): la revisión de la mañana
+  // toca en la primera ejecución desde las 7:00 si hoy aún no se ha hecho.
+  const hoyMadrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(ahora);
+  const ultima = datos.actualizado ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(datos.actualizado)) : '';
+  if (horaMadrid >= 7 && ultima < hoyMadrid) return { toca: true, motivo: 'revisión de la mañana' };
   for (const t of datos.torneos || []) {
     for (const p of t.partidos || []) {
       if (p.resultado || !/T\d\d:\d\d/.test(p.fecha || '')) continue;
