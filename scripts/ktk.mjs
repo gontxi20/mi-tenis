@@ -8,7 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const BASE = 'https://www.ktkapp.net';
 const RUTA = new URL('../data/otros.json', import.meta.url);
-const NOMBRES = { AO: 'Australian Open', RG: 'Roland Garros', WB: 'Wimbledon', USO: 'US Open', MC: 'Masters Cup', MC2: 'Masters Cup 2', TO: 'Torneo' };
+const NOMBRES = { AO: 'Australian Open', RG: 'Roland Garros', WB: 'Wimbledon', USO: 'US Open', MC: 'Masters Cup', MC2: 'Masters Cup 2', TO: 'Turron Open' };
 
 // ---------- Acceso a KTK ----------
 let cookie = '';
@@ -190,7 +190,7 @@ async function cuadrosPorTorneo() {
     const texto = sinTags(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')).replace(/\s+/g, ' ');
     // El nombre del torneo es el que aparece antes en la página (el menú puede nombrar otros)
     let mejor = null;
-    for (const [cod, nombre] of Object.entries({ ...NOMBRES, TO: 'Turron Open' })) {
+    for (const [cod, nombre] of Object.entries(NOMBRES)) {
       const m = texto.match(new RegExp(`(?:^|[^\\w])${nombre} (\\d{4})(?!\\d)`));
       if (m && (!mejor || m.index < mejor.i)) mejor = { i: m.index, clave: `${cod} ${m[1]}` };
     }
