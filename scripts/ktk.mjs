@@ -87,7 +87,7 @@ async function leerPartidos() {
 
 async function leerRanking(nombre) {
   const h = await (await pedir('/atp.php')).text();
-  for (const m of h.matchAll(/<tr[^>]*>\s*<td>(\d+)(?:<\/td>)?\s*<td[^>]*>\s*<a[^>]*>([^<]+)<\/a>\s*<\/td>\s*<td>(\d+)<\/td>/g)) {
+  for (const m of h.matchAll(/<tr[^>]*>\s*<td>(\d+)(?:<\/td>)?\s*<td[^>]*>\s*<a[^>]*>([^<]+)<\/a>\s*<\/td>\s*<td[^>]*>(\d+)<\/td>/g)) {
     if (m[2].trim().toLowerCase() === nombre.toLowerCase()) return { posicion: +m[1], puntos: +m[3] };
   }
   return null;
@@ -141,8 +141,12 @@ export function leerProgramados(html, yo, hoy = new Date()) {
 export function leerCuadro(html) {
   return html.split(/Fecha L(?:í|&iacute;|i)mite:/).slice(1).map((sec) => {
     const limite = (sec.match(/^\s*(?:<[^>]+>\s*)*(\d\d)-(\d\d)-(\d{4})/) || []);
-    const jugadores = [...sec.matchAll(/<div style="([^"]*)">\s*(?:<span[^>]*><\/span>\s*)?<a href="user_details\.php\?id=\d+">(?:<span[^>]*>)?([^<]+)/g)]
-      .map((m) => ({ nombre: sinTags(m[2]), gano: /#5E1919/i.test(m[1]) && !/opacity:\s*0?\.4/.test(m[1]) }));
+    // Formato nuevo (dic-2026): <div class="gs-linea gs-gan|gs-per|"> con enlace, "Bye" o vacío (por decidir)
+    const jugadores = sec.includes('gs-linea')
+      ? [...sec.matchAll(/<div class="gs-linea([^"]*)"[^>]*>([\s\S]*?)<span class="gs-pos"/g)].map((m) => ({
+        nombre: sinTags(m[2]).trim(), gano: /gs-gan/.test(m[1]) }))
+      : [...sec.matchAll(/<div style="([^"]*)">\s*(?:<span[^>]*><\/span>\s*)?<a href="user_details\.php\?id=\d+">(?:<span[^>]*>)?([^<]+)/g)]
+        .map((m) => ({ nombre: sinTags(m[2]), gano: /#5E1919/i.test(m[1]) && !/opacity:\s*0?\.4/.test(m[1]) }));
     return { limite: limite[3] ? `${limite[3]}-${limite[2]}-${limite[1]}` : '', jugadores };
   });
 }
@@ -173,6 +177,7 @@ export function rivalEnCuadro(rondas, ronda, yo) {
   const [a, b] = [prev[otro], prev[otro + 1]];
   if (!a || !b) return null;
   const ganador = [a, b].find((j) => j.gano);
+  if (!ganador && (!a.nombre || !b.nombre)) return null;
   return { rival: ganador ? ganador.nombre : `${a.nombre} / ${b.nombre}`, fechaLimite };
 }
 
