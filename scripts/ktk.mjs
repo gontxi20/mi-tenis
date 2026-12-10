@@ -41,13 +41,32 @@ async function login(user, pass) {
 
 const sinTags = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').trim();
 
+// Formato nuevo de personal.php (dic-2026): fecha DD/MM/YY, "USO SF GS", rival y tabla de sets
+export function filasPsn(html) {
+  return html.split('<div class="psn-row').slice(1).map((r) => {
+    const f = (r.match(/<div class="psn-fecha">(\d\d)\/(\d\d)\/(\d\d)<\/div>/) || []);
+    const info = sinTags((r.match(/<div class="psn-info">([\s\S]*?)<\/div>/) || [])[1] || '').replace(/\s+GS$/, '');
+    const rival = sinTags((r.match(/<div class="psn-rival">([\s\S]*?)<\/div>/) || [])[1] || '');
+    if (!f[1] || !info || !rival) return null;
+    const filasSets = [...r.matchAll(/<tr><td class="lm-jug">([\s\S]*?)<\/tr>/g)].map((m) => ({
+      nombre: sinTags(m[1].split('</td>')[0]),
+      sets: [...m[1].matchAll(/<td class="resultcell">([\s\S]*?)<\/td>/g)].map((c) => sinTags(c[1])),
+    }));
+    const otro = filasSets.find((x) => x.nombre === rival), yo = filasSets.find((x) => x !== otro);
+    const marcador = yo && otro ? yo.sets.map((v, i) => v !== '' && otro.sets[i] !== '' ? `${v}/${otro.sets[i]}` : '').filter(Boolean).join(' ') : '';
+    const dur = (r.match(/<span class="psn-fecha">\s*(\d+h\d+m)/) || [])[1] || '';
+    return [`${f[1]}-${f[2]}-20${f[3]}`, info, rival, marcador || (/\bWO\b/i.test(r) ? '(WO)' : ''), /psn-win/.test(r.slice(0, 30)) ? 1 : 0, dur];
+  }).filter(Boolean);
+}
+
 async function leerPartidos() {
   const filas = [];
   for (let ini = 0, i = 0; i < 100; i++) {
     const j = await (await pedir(`/personal.php?partidos=1&ini=${ini}`)).json().catch(() => null);
     if (!j?.data) break;
     const trs = [...j.data.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]);
-    const nuevas = trs.map((tr) => {
+    // Desde dic-2026 KTK pinta cada partido como <div class="psn-row psn-win|psn-loss">
+    const nuevas = j.data.includes('psn-row') ? filasPsn(j.data) : trs.map((tr) => {
       const tds = [...tr.matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)];
       if (tds.length < 2) return null;
       const spans = (h) => [...h.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((m) => sinTags(m[1]));
