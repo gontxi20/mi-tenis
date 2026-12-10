@@ -188,10 +188,13 @@ async function cuadrosPorTorneo() {
   for (const id of ids) {
     const html = await (await pedir(`/gs.php?gs=${id}`)).text();
     const texto = sinTags(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')).replace(/\s+/g, ' ');
-    for (const [cod, nombre] of Object.entries(NOMBRES)) {
+    // El nombre del torneo es el que aparece antes en la página (el menú puede nombrar otros)
+    let mejor = null;
+    for (const [cod, nombre] of Object.entries({ ...NOMBRES, TO: 'Turron Open' })) {
       const m = texto.match(new RegExp(`(?:^|[^\\w])${nombre} (\\d{4})(?![\\w])`));
-      if (m && !mapa[`${cod} ${m[1]}`]) { mapa[`${cod} ${m[1]}`] = html; break; }
+      if (m && (!mejor || m.index < mejor.i)) mejor = { i: m.index, clave: `${cod} ${m[1]}` };
     }
+    if (mejor && !mapa[mejor.clave]) mapa[mejor.clave] = html;
   }
   return mapa;
 }
