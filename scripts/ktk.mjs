@@ -191,7 +191,7 @@ async function cuadrosPorTorneo() {
     // El nombre del torneo es el que aparece antes en la página (el menú puede nombrar otros)
     let mejor = null;
     for (const [cod, nombre] of Object.entries({ ...NOMBRES, TO: 'Turron Open' })) {
-      const m = texto.match(new RegExp(`(?:^|[^\\w])${nombre} (\\d{4})(?![\\w])`));
+      const m = texto.match(new RegExp(`(?:^|[^\\w])${nombre} (\\d{4})(?!\\d)`));
       if (m && (!mejor || m.index < mejor.i)) mejor = { i: m.index, clave: `${cod} ${m[1]}` };
     }
     if (mejor && !mapa[mejor.clave]) mapa[mejor.clave] = html;
