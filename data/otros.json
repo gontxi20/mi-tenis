@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-10T08:40:20.348Z",
+  "actualizado": "2026-12-11T20:42:07.255Z",
   "ranking": [
     {
       "fecha": "2026-11-30",
@@ -24,9 +24,39 @@
       "posicion": 6,
       "puntos": 4010,
       "competicion": "KTK"
+    },
+    {
+      "fecha": "2026-12-11",
+      "posicion": 6,
+      "puntos": 4010,
+      "competicion": "KTK"
     }
   ],
   "torneos": [
+    {
+      "id": "ktk-to-2026",
+      "nombre": "KTK Turron Open 2026",
+      "competicion": "KTK",
+      "estado": "jugado",
+      "partidos": [
+        {
+          "fecha": "2026-11-08",
+          "ronda": "1R",
+          "rival": "Flo",
+          "resultado": "W.O.",
+          "ganado": true
+        },
+        {
+          "fecha": "2026-12-10",
+          "ronda": "2R",
+          "rival": "Alain CR",
+          "resultado": "0-6 0-6",
+          "ganado": false
+        }
+      ],
+      "fechaInicio": "2026-11-08",
+      "fechaFin": "2026-12-10"
+    },
     {
       "id": "ktk-uso-2026",
       "nombre": "KTK US Open 2026",
@@ -150,29 +180,6 @@
       ],
       "fechaInicio": "2026-09-30",
       "fechaFin": "2026-11-14"
-    },
-    {
-      "id": "ktk-to-2026",
-      "nombre": "KTK Turron Open 2026",
-      "competicion": "KTK",
-      "estado": "proximo",
-      "partidos": [
-        {
-          "fecha": "2026-11-08",
-          "ronda": "1R",
-          "rival": "Flo",
-          "resultado": "W.O.",
-          "ganado": true
-        },
-        {
-          "fecha": "",
-          "ronda": "2R",
-          "rival": "Alain CR",
-          "fechaLimite": "2026-12-15"
-        }
-      ],
-      "fechaInicio": "2026-11-08",
-      "fechaFin": "2026-11-08"
     },
     {
       "id": "ktk-wb-2026",
