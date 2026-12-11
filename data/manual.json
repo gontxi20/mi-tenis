@@ -65,7 +65,9 @@
       "fecha": "2026-12-11T18:00",
       "ronda": "Cuartos",
       "rival": "Jon Subinas",
-      "pista": "San Ignacio"
+      "pista": "San Ignacio",
+      "resultado": "2-6 1-6",
+      "ganado": false
     }
   ],
   "entrenos": [
