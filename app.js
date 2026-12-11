@@ -106,6 +106,18 @@ function torneosDe(seccion) {
   return base;
 }
 
+// Las correcciones antiguas de partidos apuntados a mano se pasan al propio partido
+function integrarCorreccionesManuales() {
+  if (esLectura()) return;
+  let hay = false;
+  for (const c of correcciones.filter((c) => c.id.startsWith('P:'))) {
+    const id = c.id.slice(2);
+    if (!manuales.some((m) => m.id === id)) continue;
+    manuales = manuales.map((m) => m.id === id ? { ...m, ...campos(c), subido: false } : m);
+    borrados.add(c.id); correcciones = correcciones.filter((x) => x.id !== c.id); hay = true;
+  }
+  if (hay) guardar();
+}
 // Campos de una corrección (sin los de control)
 const campos = ({ id, subido, ...c }) => c;
 
@@ -767,7 +779,8 @@ function pintarMarcador() {
   $('#mc-ok').disabled = otro ? !dlgRes.querySelector('[name=resultado]').value.trim() : !r.completo;
 }
 function abrirResultado(id) {
-  const m = manuales.find((x) => x.id === id); if (!m) return;
+  // Con los cambios que hayas hecho (p. ej. cambio de rival), igual que se ve en la lista
+  const m = partidosDe('federado').concat(partidosDe('otros')).find((x) => x.manual && x.id === id); if (!m) return;
   partidoRes = m;
   const f = dlgRes.querySelector('form'); f.reset();
   $('#res-partido').textContent = [m.torneo, m.ronda].filter(Boolean).join(' · ');
@@ -1367,6 +1380,13 @@ dlgEd.addEventListener('close', () => {
   for (const k of Object.keys(c)) if (c[k] === undefined || c[k] === '' || c[k] === valoresIniciales[k]) delete c[k];
   const previa = correcciones.find((x) => x.id === editandoId);
   if (!Object.keys(c).length && !previa) return;
+  // Partido apuntado a mano: se cambia el propio partido (una sola versión, sin correcciones aparte)
+  const man = manuales.find((x) => 'P:' + x.id === editandoId);
+  if (man) {
+    manuales = manuales.map((x) => x === man ? { ...x, ...campos(previa || { id: '' }), ...c, subido: false } : x);
+    if (previa) { borrados.add(editandoId); correcciones = correcciones.filter((x) => x.id !== editandoId); }
+    guardar(); render(); return;
+  }
   correcciones = [...correcciones.filter((x) => x.id !== editandoId), { ...(previa || {}), id: editandoId, ...c }];
   guardar(); render();
 });
@@ -1455,6 +1475,7 @@ async function cargar() {
   const get = (n) => fetch(`data/${n}.json`, { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({ torneos: [], ranking: [] }));
   [estado.datos.federado, estado.datos.otros] = await Promise.all([get('federado'), get('otros')]);
   try { mezclar((await leerNube()).datos); guardarLocal(); } catch { /* sin conexión: se usa lo del móvil */ }
+  integrarCorreccionesManuales();
   estado.datos.federado.rankingRfet = estado.datos.federado.ranking || [];
   aplicarRankingsMan();
   if (!sesion) pintarLogin();
