@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-17T10:14:39.333Z",
+  "actualizado": "2026-12-18T09:50:55.893Z",
   "estadoRevision": {
-    "fecha": "2026-12-17T10:14:32.517Z",
+    "fecha": "2026-12-18T09:50:54.193Z",
     "ranking": "2026-10-31"
   },
   "ranking": [
@@ -64,7 +64,7 @@
     {
       "fecha": "2026-10-31",
       "posicion": 2022,
-      "puntos": 233,
+      "puntos": null,
       "categoria": "3ª Categoría G-7",
       "idRanking": 310
     }
