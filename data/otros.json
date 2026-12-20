@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-19T10:37:31.647Z",
+  "actualizado": "2026-12-20T07:53:58.173Z",
   "ranking": [
     {
       "fecha": "2026-11-30",
@@ -69,6 +69,12 @@
     },
     {
       "fecha": "2026-12-19",
+      "posicion": 6,
+      "puntos": 4010,
+      "competicion": "KTK"
+    },
+    {
+      "fecha": "2026-12-20",
       "posicion": 6,
       "puntos": 4010,
       "competicion": "KTK"
