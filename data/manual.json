@@ -54,7 +54,8 @@
       "ronda": "Octavos",
       "rival": "Rodri",
       "resultado": "6-7 6-4 (6-10)",
-      "ganado": false
+      "ganado": false,
+      "pista": "Mendizorrotza"
     },
     {
       "id": "m1796829234528",
@@ -64,10 +65,11 @@
       "torneoId": "tm1796829209955",
       "fecha": "2026-12-11T18:00",
       "ronda": "Cuartos",
-      "rival": "Jon Subinas",
+      "rival": "Alejandro Herrera",
       "pista": "San Ignacio",
       "resultado": "2-6 1-6",
-      "ganado": false
+      "ganado": false,
+      "rankingRival": "1096"
     }
   ],
   "entrenos": [
@@ -228,20 +230,19 @@
       "fecha": "2026-01-05"
     },
     {
-      "id": "P:m1796231485898",
-      "pista": "Mendizorrotza"
-    },
-    {
       "id": "T:rfet-insc-134614",
       "nombre": "X Torneo de Navidad Open Absoluto 2026"
-    },
-    {
-      "id": "P:m1796829234528",
-      "rival": "Alejandro Herrera",
-      "rankingRival": "1096"
     }
   ],
-  "rankings": [],
+  "rankings": [
+    {
+      "id": "R:2026-11-30",
+      "fecha": "2026-11-30",
+      "posicion": 1987,
+      "puntos": 233,
+      "version": 2
+    }
+  ],
   "torneos": [
     {
       "id": "tm1796829209955",
